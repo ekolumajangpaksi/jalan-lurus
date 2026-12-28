@@ -1,0 +1,2660 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>JALAN LURUS! — Game Edukasi Antikorupsi 3D</title>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Three.js r128 CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <!-- QRCodeJS CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&family=JetBrains+Mono:wght@600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --sign-green: #0d7a45;
+      --led-amber: #ffb800;
+      --led-bg: #111315;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    input, textarea, select { user-select: text; }
+
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      overflow-x: hidden;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #090d14;
+      color: #f8fafc;
+    }
+
+    .highway-sign {
+      background: linear-gradient(180deg, #0f8a4e 0%, #0b6b3c 100%);
+      border: 4px solid #ffffff;
+      box-shadow: 0 0 0 3px #0a5c34, 0 14px 32px rgba(0, 0, 0, 0.55);
+    }
+    .highway-sign-inner { border: 2px solid rgba(255, 255, 255, 0.85); }
+
+    .led-panel {
+      background-color: var(--led-bg);
+      background-image: radial-gradient(rgba(255, 184, 0, 0.14) 1px, transparent 1px);
+      background-size: 6px 6px;
+      border: 2px solid #2c313a;
+      box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.9);
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .led-text {
+      color: var(--led-amber);
+      text-shadow: 0 0 8px rgba(255, 184, 0, 0.7);
+    }
+
+    @keyframes marqueeScroll {
+      0% { transform: translateX(0%); }
+      100% { transform: translateX(-50%); }
+    }
+    .marquee-track {
+      display: flex; width: max-content;
+      animation: marqueeScroll 28s linear infinite;
+    }
+
+    .license-plate {
+      background: linear-gradient(180deg, #ffffff 0%, #e5e7eb 100%);
+      border: 3px solid #1e293b;
+      box-shadow: inset 0 0 0 2px #cbd5e1, 0 6px 16px rgba(0, 0, 0, 0.45);
+      color: #0f172a;
+    }
+    .plate-bolt {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: #94a3b8; border: 1px solid #475569;
+    }
+
+    .btn-gas {
+      background: linear-gradient(180deg, #22c55e 0%, #16a34a 55%, #15803d 100%);
+      box-shadow: 0 0 22px rgba(34, 197, 94, 0.55), inset 0 2px 1px rgba(255, 255, 255, 0.45);
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+    .btn-gas:hover { box-shadow: 0 0 30px rgba(34, 197, 94, 0.8); transform: translateY(-1px); }
+    .btn-gas:active { transform: translateY(2px) scale(0.99); }
+
+    .stat-seg { height: 10px; border-radius: 2px; background: rgba(255, 255, 255, 0.14); flex: 1; }
+    .stat-seg.active { background: linear-gradient(180deg, #fbbf24 0%, #f59e0b 100%); box-shadow: 0 0 6px rgba(245, 158, 11, 0.55); }
+
+    .joystick-base {
+      width: 116px; height: 116px; border-radius: 50%;
+      background: rgba(15, 23, 42, 0.55);
+      border: 2px solid rgba(255, 255, 255, 0.35);
+      backdrop-filter: blur(6px);
+      position: relative; touch-action: none;
+    }
+    .joystick-knob {
+      width: 48px; height: 48px; border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #ffffff, #cbd5e1);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+      position: absolute; top: 50%; left: 50%;
+      transform: translate(-50%, -50%); pointer-events: none;
+    }
+
+    @keyframes slideInRight {
+      0% { opacity: 0; transform: translateX(30px) scale(0.95); }
+      15% { opacity: 1; transform: translateX(0) scale(1); }
+      85% { opacity: 1; transform: translateX(0) scale(1); }
+      100% { opacity: 0; transform: translateX(15px) scale(0.95); }
+    }
+    .micro-toast { animation: slideInRight 2.6s ease forwards; }
+
+    @keyframes pulseBillboard {
+      0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(250, 204, 21, 0.75); }
+      50% { transform: scale(1.04); box-shadow: 0 0 0 14px rgba(250, 204, 21, 0); }
+    }
+    .btn-billboard-alert { animation: pulseBillboard 1.2s infinite; }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.4); }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.45); border-radius: 99px; }
+  </style>
+</head>
+<body>
+
+  <!-- ===================================================================== -->
+  <!-- 1. LAYAR BERANDA (HOMEPAGE) - GAYA RAMBU HIJAU NYELIP!                -->
+  <!-- ===================================================================== -->
+  <div id="home-screen" class="relative min-h-screen w-full overflow-y-auto flex flex-col justify-between">
+    <canvas id="bokeh-canvas" class="fixed inset-0 w-full h-full pointer-events-none z-0"></canvas>
+    <div class="fixed inset-0 bg-gradient-to-b from-slate-950/75 via-slate-900/60 to-slate-950/90 pointer-events-none z-0"></div>
+
+    <main class="relative z-10 max-w-6xl w-full mx-auto px-4 py-5 md:py-7 flex-1 flex items-center">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 w-full items-center">
+
+        <!-- KOLOM KIRI -->
+        <section class="lg:col-span-6 flex flex-col gap-3.5">
+          <!-- Papan Rambu Hijau -->
+          <div class="highway-sign rounded-2xl p-1.5">
+            <div class="highway-sign-inner rounded-xl p-4">
+              <div class="flex items-center gap-3 mb-3">
+                <div class="w-12 h-12 rounded-xl bg-white/15 border-2 border-white flex items-center justify-center shrink-0">
+                  <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 19V5m0 0l-5 5m5-5l5 5" />
+                  </svg>
+                </div>
+                <div>
+                  <h1 class="text-3xl sm:text-4xl font-black tracking-tight text-white leading-none">JALAN LURUS!</h1>
+                  <p class="text-emerald-100 text-xs sm:text-sm font-semibold mt-1 tracking-wide">Edukasi Antikorupsi 3D • 50 Bank Baliho</p>
+                </div>
+              </div>
+
+              <!-- 4 Pilihan Koridor Kota -->
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2" id="city-selector">
+                <button type="button" data-city="jakarta" class="city-pill px-2.5 py-2 rounded-lg text-left transition border-2 border-white bg-white text-emerald-900 shadow">
+                  <div class="text-xs font-extrabold leading-tight">Jakarta</div>
+                  <div class="text-[10px] opacity-80 font-semibold">Kuningan</div>
+                </button>
+                <button type="button" data-city="makassar" class="city-pill px-2.5 py-2 rounded-lg text-left transition border border-white/50 bg-emerald-950/35 text-white hover:bg-white/15">
+                  <div class="text-xs font-extrabold leading-tight">Makassar</div>
+                  <div class="text-[10px] opacity-80 font-semibold">Pettarani</div>
+                </button>
+                <button type="button" data-city="surabaya" class="city-pill px-2.5 py-2 rounded-lg text-left transition border border-white/50 bg-emerald-950/35 text-white hover:bg-white/15">
+                  <div class="text-xs font-extrabold leading-tight">Surabaya</div>
+                  <div class="text-[10px] opacity-80 font-semibold">Tunjungan</div>
+                </button>
+                <button type="button" data-city="bandung" class="city-pill px-2.5 py-2 rounded-lg text-left transition border border-white/50 bg-emerald-950/35 text-white hover:bg-white/15">
+                  <div class="text-xs font-extrabold leading-tight">Bandung</div>
+                  <div class="text-[10px] opacity-80 font-semibold">Asia Afrika</div>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Papan LED Berjalan -->
+          <div class="led-panel rounded-xl p-3 overflow-hidden">
+            <div class="overflow-hidden whitespace-nowrap border-b border-amber-500/20 pb-2 mb-2">
+              <div class="marquee-track led-text text-xs sm:text-sm font-bold tracking-wider">
+                <span class="pr-10">ANTRE ITU BUKAN LAMBAT, TAPI MENGHARGAI HAK ORANG LAIN • HINDARI JALUR PINTAS • KLIK 10 BALIHO DI TEPI JALAN • JAGA INTEGRITAS SAMPAI FINIS •</span>
+                <span class="pr-10">ANTRE ITU BUKAN LAMBAT, TAPI MENGHARGAI HAK ORANG LAIN • HINDARI JALUR PINTAS • KLIK 10 BALIHO DI TEPI JALAN • JAGA INTEGRITAS SAMPAI FINIS •</span>
+              </div>
+            </div>
+            <div class="grid grid-cols-3 gap-2 text-center">
+              <div class="bg-black/50 rounded-lg py-1.5 px-2 border border-amber-500/15">
+                <div class="led-text text-sm sm:text-base font-extrabold leading-none">100 PESERTA</div>
+                <div class="text-[10px] text-slate-400 mt-1 flex items-center justify-center gap-1">
+                  <span id="server-dot" class="w-2 h-2 rounded-full bg-amber-400 inline-block animate-pulse"></span>
+                  <span id="server-mode-badge">Mode Demo</span>
+                </div>
+              </div>
+              <div class="bg-black/50 rounded-lg py-1.5 px-2 border border-amber-500/15">
+                <div class="led-text text-sm sm:text-base font-extrabold leading-none" id="led-session-count">1</div>
+                <div class="text-[10px] text-slate-400 mt-1">sesi aktif</div>
+              </div>
+              <div class="bg-black/50 rounded-lg py-1.5 px-2 border border-amber-500/15">
+                <div class="led-text text-sm sm:text-base font-extrabold leading-none" id="led-score-count">0</div>
+                <div class="text-[10px] text-slate-400 mt-1">skor tercatat</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Form Pelat Nomor -->
+          <div class="license-plate rounded-xl p-3.5 flex flex-col gap-2.5">
+            <div class="flex items-center justify-between">
+              <span class="plate-bolt"></span>
+              <span class="text-[10px] font-extrabold uppercase tracking-widest text-slate-500">IDENTITAS PENGENDARA &amp; KODE SESI</span>
+              <span class="plate-bolt"></span>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <input id="input-room-code" type="text" maxlength="6" placeholder="KODE BERGABUNG (6 KARAKTER)"
+                class="flex-1 bg-slate-100 border-2 border-slate-300 focus:border-emerald-600 focus:bg-white rounded-lg px-3 py-2 text-center font-mono font-extrabold text-sm sm:text-base tracking-widest uppercase outline-none text-slate-900" />
+              <button type="button" id="btn-use-demo"
+                class="px-2.5 py-2 rounded-lg bg-emerald-100 hover:bg-emerald-200 text-emerald-900 border border-emerald-400 text-[11px] font-bold whitespace-nowrap transition">
+                Pakai Demo: DEMO26
+              </button>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <input id="input-player-name" type="text" maxlength="24" placeholder="NAMA PANGGILAN *"
+                class="w-full bg-slate-100 border-2 border-slate-300 focus:border-emerald-600 focus:bg-white rounded-lg px-3 py-2 font-bold text-sm outline-none text-slate-900" />
+              <input id="input-player-org" type="text" maxlength="28" placeholder="INSTANSI / KOMUNITAS (OPSIONAL)"
+                class="w-full bg-slate-100 border-2 border-slate-300 focus:border-emerald-600 focus:bg-white rounded-lg px-3 py-2 font-semibold text-sm outline-none text-slate-900" />
+            </div>
+          </div>
+
+          <!-- Tombol Utama GAS! -->
+          <div class="bg-slate-900/90 border-2 border-slate-700 rounded-2xl p-2 flex items-center gap-2.5 shadow-xl">
+            <div class="flex items-center gap-1.5 pl-1.5">
+              <span class="w-4 h-4 rounded-full bg-red-950 border border-red-700/60"></span>
+              <span class="w-4 h-4 rounded-full bg-amber-950 border border-amber-700/60"></span>
+              <span class="w-4 h-4 rounded-full bg-emerald-400 shadow-[0_0_10px_#34d399]"></span>
+            </div>
+            <button type="button" id="btn-start-game" class="btn-gas flex-1 py-3 rounded-xl font-black text-xl tracking-wider text-slate-950 uppercase cursor-pointer">
+              GAS!
+            </button>
+          </div>
+
+          <!-- Menu Bawah -->
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" id="btn-open-facilitator"
+              class="flex-1 min-w-[165px] px-3 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-600 border border-emerald-400/60 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 shadow transition">
+              <span>🛡️</span> Fasilitator / Admin (OTP)
+            </button>
+            <button type="button" id="btn-open-leaderboard"
+              class="px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-100 font-bold text-xs sm:text-sm flex items-center gap-1.5 transition">
+              <span>🏆</span> Papan Skor
+            </button>
+            <button type="button" id="btn-open-howto"
+              class="px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-100 font-bold text-xs sm:text-sm flex items-center gap-1.5 transition">
+              <span>❓</span> Cara Main
+            </button>
+            <button type="button" id="btn-open-gas-config"
+              class="px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 font-bold text-xs sm:text-sm flex items-center gap-1 transition">
+              <span>⚙️</span> Server GAS
+            </button>
+            <button type="button" id="btn-toggle-sound" title="Suara ON/OFF"
+              class="px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-100 font-bold text-sm transition">
+              🔊
+            </button>
+          </div>
+        </section>
+
+        <!-- KOLOM KANAN: Garasi 3D Motor -->
+        <section class="lg:col-span-6 flex flex-col items-center">
+          <div class="w-full relative rounded-2xl bg-slate-900/55 border border-slate-700/70 backdrop-blur-md p-4 shadow-2xl">
+            <div class="flex items-center justify-between mb-1">
+              <span class="px-2.5 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-300 text-[10px] font-extrabold uppercase tracking-wider">Garasi 3D • Geser untuk putar</span>
+              <span id="bike-counter" class="text-xs font-mono text-slate-400">1 / 3</span>
+            </div>
+
+            <div class="relative w-full h-56 sm:h-64 rounded-xl overflow-hidden cursor-grab active:cursor-grabbing" id="showcase-container">
+              <canvas id="showcase-canvas" class="w-full h-full block"></canvas>
+              <button type="button" id="btn-prev-bike" aria-label="Motor Sebelumnya"
+                class="absolute left-2 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-slate-950/70 hover:bg-emerald-600 border border-white/25 text-white flex items-center justify-center text-lg font-bold transition">‹</button>
+              <button type="button" id="btn-next-bike" aria-label="Motor Berikutnya"
+                class="absolute right-2 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-slate-950/70 hover:bg-emerald-600 border border-white/25 text-white flex items-center justify-center text-lg font-bold transition">›</button>
+            </div>
+
+            <div class="text-center mt-2">
+              <h2 id="bike-name" class="text-2xl font-black text-white tracking-tight">Bebek Legenda</h2>
+              <p id="bike-desc" class="text-xs sm:text-sm text-slate-300 mt-0.5">Irit, stabil, lurus, pantang nyerobot antrean.</p>
+            </div>
+
+            <div class="grid grid-cols-2 gap-x-5 gap-y-2.5 mt-4 text-xs">
+              <div>
+                <div class="flex justify-between font-bold text-slate-300 mb-1"><span>Fokus</span><span id="stat-val-fokus" class="text-amber-400">8/10</span></div>
+                <div id="stat-bar-fokus" class="flex gap-1"></div>
+              </div>
+              <div>
+                <div class="flex justify-between font-bold text-slate-300 mb-1"><span>Rem Nurani</span><span id="stat-val-rem" class="text-amber-400">9/10</span></div>
+                <div id="stat-bar-rem" class="flex gap-1"></div>
+              </div>
+              <div>
+                <div class="flex justify-between font-bold text-slate-300 mb-1"><span>Kelincahan</span><span id="stat-val-lincah" class="text-amber-400">7/10</span></div>
+                <div id="stat-bar-lincah" class="flex gap-1"></div>
+              </div>
+              <div>
+                <div class="flex justify-between font-bold text-slate-300 mb-1"><span>Tahan Godaan</span><span id="stat-val-tahan" class="text-amber-400">9/10</span></div>
+                <div id="stat-bar-tahan" class="flex gap-1"></div>
+              </div>
+            </div>
+
+            <div class="mt-4 pt-3 border-t border-slate-700/70 flex items-center justify-between gap-3">
+              <span class="text-xs font-bold text-slate-300">Kamera</span>
+              <div class="flex-1 grid grid-cols-2 bg-slate-950/80 p-1 rounded-xl border border-slate-700">
+                <button type="button" id="cam-btn-chase" class="py-1.5 rounded-lg text-xs font-extrabold bg-white text-slate-950 transition">Dari belakang</button>
+                <button type="button" id="cam-btn-fpv" class="py-1.5 rounded-lg text-xs font-extrabold text-slate-300 hover:text-white transition">First person</button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <footer class="relative z-10 text-center py-3 text-[11px] text-slate-500">
+      JALAN LURUS! • Platform Penyuluhan Antikorupsi 3D • Siap GitHub Pages &amp; Google Apps Script
+    </footer>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 2. LAYAR PERMAINAN 3D (GAMEPLAY 2.400m • 10 BALIHO INTERAKTIF)        -->
+  <!-- ===================================================================== -->
+  <div id="game-screen" class="hidden fixed inset-0 w-full h-full bg-slate-950 overflow-hidden z-20">
+    <canvas id="game-canvas" class="w-full h-full block"></canvas>
+
+    <!-- HUD ATAS -->
+    <div class="fixed top-0 left-0 right-0 p-2.5 sm:p-3.5 pointer-events-none z-30 flex flex-col gap-2">
+      <div class="flex items-start justify-between gap-2">
+        <!-- Kiri Atas: Timer, Skor, Integritas, Baliho X/10 -->
+        <div class="bg-slate-950/75 backdrop-blur-md border border-white/15 rounded-xl px-3 py-2 pointer-events-auto min-w-[162px]">
+          <div class="flex items-center justify-between gap-2">
+            <span id="hud-timer" class="font-mono font-extrabold text-amber-400 text-sm sm:text-base">00:00</span>
+            <span id="hud-bb-count" class="px-1.5 py-0.5 rounded bg-sky-500/25 border border-sky-400/50 text-sky-300 font-extrabold text-[10px]">Baliho: 0/10</span>
+          </div>
+          <div class="flex items-baseline justify-between mt-0.5">
+            <div class="text-white font-black text-base sm:text-lg leading-tight">
+              <span id="hud-score">0</span> <span class="text-[11px] font-semibold text-slate-400">poin</span>
+            </div>
+            <span id="hud-combo" class="hidden px-1.5 py-0.5 rounded bg-emerald-500 text-slate-950 font-black text-[10px]">x2</span>
+          </div>
+          <div class="mt-1.5">
+            <div class="flex justify-between text-[10px] font-bold mb-0.5">
+              <span class="text-slate-300">INTEGRITAS</span>
+              <span id="hud-integrity-text" class="text-emerald-400">70%</span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-slate-800 overflow-hidden">
+              <div id="hud-integrity-bar" class="h-full bg-gradient-to-r from-emerald-500 to-teal-300 transition-all duration-300" style="width: 70%;"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tengah Atas: Progress Bar + 10 Penanda Baliho -->
+        <div class="hidden md:flex flex-col items-center flex-1 max-w-xl mx-2 bg-slate-950/70 backdrop-blur-md border border-white/15 rounded-xl px-4 py-2">
+          <div class="flex items-center justify-between w-full text-[11px] font-bold text-slate-300 mb-1.5">
+            <span>START</span>
+            <span id="hud-city-badge" class="px-2.5 py-0.5 rounded bg-emerald-700 border border-white text-white text-xs font-extrabold">Jakarta • Kuningan</span>
+            <span>FINIS (2.4 km)</span>
+          </div>
+          <div class="relative w-full h-3.5 flex items-center">
+            <div class="w-full h-1.5 bg-slate-700 rounded-full overflow-hidden">
+              <div id="hud-progress-fill" class="h-full bg-emerald-400 transition-all duration-150" style="width: 0%;"></div>
+            </div>
+            <div id="hud-billboard-pins" class="absolute inset-0 flex items-center justify-between px-3"></div>
+            <div id="hud-moto-marker" class="absolute -top-1 w-4 h-4 rounded-full bg-white border-2 border-emerald-500 shadow transition-all duration-150" style="left: 0%;"></div>
+          </div>
+        </div>
+
+        <!-- Kanan Atas: Minggir Dulu -->
+        <div class="flex items-center gap-2 pointer-events-auto">
+          <button type="button" id="btn-pause-game"
+            class="px-3 py-2 rounded-xl bg-slate-950/80 hover:bg-slate-800 border border-white/20 text-white font-bold text-xs sm:text-sm flex items-center gap-1.5 shadow-lg">
+            <span>⏸</span> <span class="hidden sm:inline">Minggir Dulu</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Progress Bar Mobile -->
+      <div class="md:hidden bg-slate-950/70 backdrop-blur-md border border-white/15 rounded-lg px-3 py-1.5">
+        <div class="flex justify-between text-[10px] font-bold text-slate-300 mb-1">
+          <span>START</span>
+          <span id="hud-city-badge-mobile" class="text-emerald-300">Jakarta • Kuningan</span>
+          <span>FINIS</span>
+        </div>
+        <div class="w-full h-1.5 bg-slate-700 rounded-full overflow-hidden">
+          <div id="hud-progress-fill-mobile" class="h-full bg-emerald-400" style="width: 0%;"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Notifikasi Mikro Kanan -->
+    <div id="micro-toast-container" class="fixed right-3 top-28 sm:top-24 z-30 flex flex-col items-end gap-1.5 pointer-events-none max-w-[240px]"></div>
+
+    <!-- Tombol Mengambang KLIK BALIHO #X -->
+    <div id="billboard-prompt-wrap" class="hidden fixed top-24 sm:top-28 left-1/2 -translate-x-1/2 z-30 pointer-events-auto">
+      <button type="button" id="btn-open-active-billboard"
+        class="btn-billboard-alert px-5 py-2.5 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 border-2 border-white font-black text-sm sm:text-base shadow-2xl flex items-center gap-2 cursor-pointer">
+        <span>🪧</span>
+        <span id="billboard-prompt-label">KLIK BALIHO #1</span>
+        <span class="hidden sm:inline text-[11px] bg-slate-950/20 px-1.5 py-0.5 rounded">[E / Enter]</span>
+      </button>
+    </div>
+
+    <!-- KONTROL BAWAH -->
+    <div class="fixed bottom-3 left-0 right-0 px-3 sm:px-6 flex items-end justify-between pointer-events-none z-30">
+      <div class="pointer-events-auto flex flex-col items-center gap-1">
+        <div id="joystick-base" class="joystick-base">
+          <div id="joystick-knob" class="joystick-knob"></div>
+        </div>
+        <span class="hidden sm:block text-[10px] text-slate-300/85 bg-slate-950/65 px-2 py-0.5 rounded">WASD/Panah • Spasi Rem • H Klakson • E Baliho</span>
+      </div>
+
+      <div class="bg-slate-950/80 backdrop-blur-md border border-white/20 rounded-2xl px-4 py-2 text-center shadow-xl">
+        <div id="hud-speed" class="font-mono font-black text-2xl sm:text-3xl text-white leading-none">0</div>
+        <div class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-0.5">km/j</div>
+      </div>
+
+      <div class="pointer-events-auto flex flex-col gap-2">
+        <button type="button" id="btn-brake"
+          class="w-20 h-14 sm:w-24 sm:h-14 rounded-2xl bg-red-600/90 active:bg-red-500 border-2 border-red-300/70 text-white font-black text-xs sm:text-sm shadow-lg active:scale-95 transition">REM</button>
+        <button type="button" id="btn-horn"
+          class="w-20 h-14 sm:w-24 sm:h-14 rounded-2xl bg-amber-500/90 active:bg-amber-400 border-2 border-amber-200/80 text-slate-950 font-black text-xs sm:text-sm shadow-lg active:scale-95 transition">KLAKSON</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 3. MODAL BALIHO (DILEMA HARIAN / KASUS INKRACHT / FAKTA & REGULASI)   -->
+  <!-- ===================================================================== -->
+  <div id="modal-billboard" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+    <div id="billboard-card" class="w-full max-w-xl bg-slate-900 border-4 border-amber-400 rounded-2xl shadow-2xl overflow-hidden my-auto">
+      <div id="billboard-header" class="bg-amber-400 text-slate-950 px-5 py-3 flex items-center justify-between">
+        <div>
+          <div id="billboard-badge" class="text-[11px] font-black uppercase tracking-widest">BALIHO #1</div>
+          <h3 id="billboard-title" class="text-lg sm:text-xl font-black leading-tight mt-0.5">Judul Tantangan</h3>
+        </div>
+        <span id="billboard-icon" class="text-2xl">🪧</span>
+      </div>
+
+      <div class="p-5">
+        <div id="billboard-meta" class="hidden mb-3 px-3 py-2 rounded-xl bg-red-950/60 border border-red-500/40 text-xs text-red-200 font-semibold"></div>
+        <p id="billboard-question" class="text-sm sm:text-base text-slate-100 font-semibold leading-relaxed mb-4"></p>
+        <div id="billboard-options" class="flex flex-col gap-2.5"></div>
+
+        <div id="billboard-debrief" class="hidden mt-4 p-4 rounded-xl border">
+          <div id="debrief-status" class="font-black text-sm sm:text-base mb-1"></div>
+          <p id="debrief-text" class="text-xs sm:text-sm text-slate-200 leading-relaxed"></p>
+          <div id="debrief-ref" class="text-[11px] font-bold text-amber-300 mt-2"></div>
+          <button type="button" id="btn-continue-ride"
+            class="mt-4 w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-sm uppercase tracking-wider shadow-lg transition">
+            Lanjut Berkendara →
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 4. MODAL PAUSE ("MINGGIR DULU")                                       -->
+  <!-- ===================================================================== -->
+  <div id="modal-pause" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-slate-900 border border-slate-700 rounded-2xl p-5 shadow-2xl">
+      <div class="flex items-center gap-3 mb-4">
+        <div class="w-10 h-10 rounded-xl bg-blue-600 border-2 border-white flex items-center justify-center font-black text-xl text-white">P</div>
+        <div>
+          <h3 class="text-xl font-black text-white">Minggir Dulu</h3>
+          <p class="text-xs text-slate-400">Atur sensitivitas, kamera, atau lanjutkan perjalanan</p>
+        </div>
+      </div>
+
+      <div class="flex flex-col gap-2.5 mb-5">
+        <button type="button" id="btn-resume-game" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-sm">↑ Lanjut Berkendara</button>
+        <button type="button" id="btn-restart-game" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white font-bold text-sm">↻ Ulang dari Awal</button>
+        <button type="button" id="btn-quit-to-home" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-red-900/60 border border-slate-600 text-slate-200 font-bold text-sm">⌂ Kembali ke Beranda</button>
+      </div>
+
+      <div class="space-y-3.5 border-t border-slate-700 pt-4 text-xs">
+        <div>
+          <div class="flex justify-between font-bold text-slate-300 mb-1">
+            <span>Sensitivitas Belok</span>
+            <span id="label-sensitivity" class="text-emerald-400">Normal</span>
+          </div>
+          <input id="setting-sensitivity" type="range" min="0.6" max="1.6" step="0.1" value="1.0" class="w-full accent-emerald-500" />
+        </div>
+
+        <div class="flex items-center justify-between">
+          <span class="font-bold text-slate-300">Kamera</span>
+          <div class="flex bg-slate-950 p-1 rounded-lg border border-slate-700">
+            <button type="button" id="pause-cam-chase" class="px-3 py-1 rounded font-bold bg-emerald-600 text-white">Dari belakang</button>
+            <button type="button" id="pause-cam-fpv" class="px-3 py-1 rounded font-bold text-slate-400">First person</button>
+          </div>
+        </div>
+
+        <label class="flex items-center justify-between cursor-pointer bg-slate-950/60 p-2.5 rounded-xl border border-slate-700">
+          <div>
+            <div class="font-bold text-white">Mode Fasilitator (Auto-Pause)</div>
+            <div class="text-[10px] text-slate-400">Otomatis berhenti di tiap baliho untuk diskusi kelas</div>
+          </div>
+          <input id="setting-facilitator-pause" type="checkbox" class="w-5 h-5 accent-emerald-500" />
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 5. LAYAR HASIL AKHIR (FINISH SCREEN)                                  -->
+  <!-- ===================================================================== -->
+  <div id="modal-finish" class="hidden fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+    <div class="w-full max-w-xl bg-slate-900 border-2 border-emerald-500/70 rounded-2xl p-5 sm:p-6 shadow-2xl my-auto">
+      <div class="text-center">
+        <div class="inline-block px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 text-xs font-extrabold uppercase tracking-widest mb-2">🏁 Garis Finis Tercapai!</div>
+        <h2 id="finish-predicate" class="text-2xl sm:text-3xl font-black text-white">Pejuang Jalan Lurus</h2>
+        <p id="finish-identity" class="text-xs sm:text-sm text-slate-300 mt-1"></p>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 my-4 text-center">
+        <div class="bg-slate-950/70 border border-slate-700 rounded-xl p-2.5">
+          <div class="text-[10px] text-slate-400 font-bold uppercase">Total Skor</div>
+          <div id="finish-score" class="text-xl font-black text-amber-400 mt-0.5">0</div>
+        </div>
+        <div class="bg-slate-950/70 border border-slate-700 rounded-xl p-2.5">
+          <div class="text-[10px] text-slate-400 font-bold uppercase">Integritas</div>
+          <div id="finish-integrity" class="text-xl font-black text-emerald-400 mt-0.5">0%</div>
+        </div>
+        <div class="bg-slate-950/70 border border-slate-700 rounded-xl p-2.5">
+          <div class="text-[10px] text-slate-400 font-bold uppercase">Baliho Benar</div>
+          <div id="finish-billboards" class="text-xl font-black text-sky-400 mt-0.5">0/10</div>
+        </div>
+        <div class="bg-slate-950/70 border border-slate-700 rounded-xl p-2.5">
+          <div class="text-[10px] text-slate-400 font-bold uppercase">Waktu</div>
+          <div id="finish-time" class="text-xl font-black text-white font-mono mt-0.5">00:00</div>
+        </div>
+      </div>
+
+      <div class="bg-slate-950/60 border border-slate-700 rounded-xl p-3.5 mb-4">
+        <div class="text-xs font-extrabold text-amber-300 uppercase tracking-wider mb-1.5">Ulasan Baliho &amp; Refleksi Integritas</div>
+        <div id="finish-reflection" class="text-xs text-slate-300 space-y-1.5 max-h-36 overflow-y-auto"></div>
+      </div>
+
+      <div id="submit-status-box" class="mb-4 px-3.5 py-2.5 rounded-xl bg-slate-800/80 border border-slate-600 flex items-center justify-between gap-2 text-xs">
+        <span id="submit-status-text" class="text-slate-200 font-semibold">Menyiapkan pengiriman skor...</span>
+        <button type="button" id="btn-retry-submit" class="hidden px-2.5 py-1 rounded-lg bg-amber-400 text-slate-950 font-extrabold">Kirim Ulang</button>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+        <button type="button" id="btn-finish-leaderboard" class="py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-sm">🏆 Papan Skor</button>
+        <button type="button" id="btn-finish-replay" class="py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white font-bold text-sm">↻ Main Lagi</button>
+        <button type="button" id="btn-finish-home" class="py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 font-bold text-sm">⌂ Beranda</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 6. PORTAL FASILITATOR & ADMIN (OTP + 50->10 BALIHO + ADMIN + AUDIT)   -->
+  <!-- ===================================================================== -->
+  <div id="modal-facilitator" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-2.5 sm:p-4 overflow-y-auto">
+    <div class="w-full max-w-5xl bg-slate-900 border border-emerald-500/50 rounded-2xl p-4 sm:p-5 shadow-2xl my-auto max-h-[94vh] flex flex-col">
+      <div class="flex items-center justify-between border-b border-slate-700 pb-3 mb-4 shrink-0">
+        <div>
+          <h3 class="text-lg sm:text-xl font-black text-white flex items-center gap-2">🛡️ Portal Fasilitator &amp; Admin Penyuluhan</h3>
+          <p class="text-xs text-slate-400">Login OTP • Pilih 10 dari 50 Bank_Baliho • Kelola Fasilitator (Admin) • Rekap 100 Peserta</p>
+        </div>
+        <button type="button" class="btn-close-modal w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold">✕</button>
+      </div>
+
+      <!-- STEP 1: INPUT EMAIL WHITELIST -->
+      <div id="fac-step-email" class="max-w-md mx-auto py-4 w-full">
+        <div id="fac-demo-banner" class="mb-4 p-3.5 rounded-xl bg-amber-500/15 border border-amber-400/50 text-amber-200 text-xs space-y-1">
+          <div><strong>Mode Demo Lokal aktif:</strong> Hanya email terdaftar (whitelist) berstatus <strong>AKTIF</strong> yang dapat login.</div>
+          <div>Akun Admin bawaan: <code class="text-white font-bold">ekolumajangpaksi@gmail.com</code> • OTP simulasi: <strong class="text-white">123456</strong></div>
+        </div>
+        <label class="block text-xs font-bold text-slate-300 mb-1.5">Email Fasilitator / Admin Terdaftar</label>
+        <input id="fac-email-input" type="email" value="ekolumajangpaksi@gmail.com" placeholder="ekolumajangpaksi@gmail.com"
+          class="w-full bg-slate-950 border border-slate-600 focus:border-emerald-500 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none mb-3" />
+        <button type="button" id="btn-request-otp" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-sm transition">
+          Kirim Kode OTP ke Email
+        </button>
+      </div>
+
+      <!-- STEP 2: VERIFIKASI OTP -->
+      <div id="fac-step-otp" class="hidden max-w-md mx-auto py-4 w-full">
+        <p id="fac-otp-info" class="text-xs text-slate-300 mb-3"></p>
+        <label class="block text-xs font-bold text-slate-300 mb-1.5">Kode OTP (6 Digit)</label>
+        <input id="fac-otp-input" type="text" maxlength="6" placeholder="123456"
+          class="w-full bg-slate-950 border border-slate-600 focus:border-emerald-500 rounded-xl px-3.5 py-3 text-center font-mono text-2xl tracking-[0.4em] text-amber-400 outline-none mb-3" />
+        <div class="flex gap-2">
+          <button type="button" id="btn-back-email" class="px-4 py-3 rounded-xl bg-slate-800 text-slate-300 font-bold text-xs">Kembali</button>
+          <button type="button" id="btn-verify-otp" class="flex-1 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-sm">Verifikasi &amp; Masuk</button>
+        </div>
+      </div>
+
+      <!-- STEP 3: DASBOR FASILITATOR & ADMIN -->
+      <div id="fac-step-dashboard" class="hidden flex-1 overflow-y-auto pr-1">
+        <!-- Info User & Navigasi Tab -->
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4 bg-slate-950/70 p-3 rounded-xl border border-slate-700">
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="fac-role-badge" class="px-2.5 py-1 rounded-lg bg-amber-500/20 border border-amber-400 text-amber-300 text-[11px] font-black">ADMIN &amp; FASILITATOR</span>
+            <div class="text-xs">
+              <div id="fac-logged-name" class="font-bold text-white"></div>
+              <div id="fac-logged-email" class="text-[11px] text-slate-400"></div>
+            </div>
+          </div>
+          <button type="button" id="btn-fac-logout" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-red-900/60 text-slate-200 font-bold text-xs">Keluar</button>
+        </div>
+
+        <div class="flex flex-wrap gap-1.5 mb-4 border-b border-slate-700 pb-3">
+          <button type="button" data-factab="session" class="fac-tab-btn px-3.5 py-2 rounded-xl bg-emerald-600 text-white font-bold text-xs">🛣️ Buat Sesi &amp; Pilih 10 Baliho</button>
+          <button type="button" data-factab="board" class="fac-tab-btn px-3.5 py-2 rounded-xl bg-slate-800 text-slate-300 hover:text-white font-bold text-xs">🏆 Papan Skor Sesi</button>
+          <button type="button" data-factab="admin" id="tab-btn-admin" class="fac-tab-btn hidden px-3.5 py-2 rounded-xl bg-slate-800 text-amber-300 hover:text-white font-bold text-xs border border-amber-500/40">👑 Kelola Fasilitator (Admin)</button>
+          <button type="button" data-factab="audit" id="tab-btn-audit" class="fac-tab-btn hidden px-3.5 py-2 rounded-xl bg-slate-800 text-slate-300 hover:text-white font-bold text-xs">📋 Audit Log</button>
+        </div>
+
+        <!-- TAB 1: BUAT SESI BARU & PEMILIH 10 DARI 50 BANK_BALIHO -->
+        <div id="fac-pane-session" class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <!-- Kiri (7 kolom): Info Sesi + Pemilih 50 Bank_Baliho -->
+          <div class="lg:col-span-7 flex flex-col gap-3">
+            <div class="bg-slate-950/60 border border-slate-700 rounded-xl p-3.5 grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <div class="sm:col-span-3">
+                <label class="block text-[11px] font-bold text-slate-400 mb-1">Judul Kegiatan Penyuluhan</label>
+                <input id="fac-event-name" type="text" value="Penyuluhan Antikorupsi PAKSI 2026"
+                  class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-xs text-white outline-none" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-400 mb-1">Peta Kota</label>
+                <select id="fac-event-city" class="w-full bg-slate-900 border border-slate-600 rounded-lg px-2.5 py-2 text-xs text-white">
+                  <option value="jakarta">Jakarta • Kuningan</option>
+                  <option value="makassar">Makassar • Pettarani</option>
+                  <option value="surabaya">Surabaya • Tunjungan</option>
+                  <option value="bandung">Bandung • Asia Afrika</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-400 mb-1">Kapasitas Peserta</label>
+                <input id="fac-event-quota" type="number" min="10" max="200" value="100"
+                  class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-xs text-white outline-none" />
+              </div>
+              <div class="flex items-end">
+                <div id="picker-counter-badge" class="w-full py-2 px-3 rounded-lg bg-amber-500/20 border border-amber-400 text-amber-300 font-black text-xs text-center">
+                  Terpilih: 10 / 10 Baliho
+                </div>
+              </div>
+            </div>
+
+            <!-- Filter & Tombol Cepat 50 Bank_Baliho -->
+            <div class="bg-slate-950/60 border border-slate-700 rounded-xl p-3.5 flex flex-col gap-2.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="text-xs font-extrabold text-emerald-400 uppercase tracking-wider">Pilih Tepat 10 dari 50 Bank_Baliho</span>
+                <div class="flex flex-wrap gap-1.5">
+                  <button type="button" id="btn-pick-auto10" class="px-2.5 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white font-bold text-[11px]">⚡ Otomatis 10 (Campuran)</button>
+                  <button type="button" id="btn-pick-filter10" class="px-2.5 py-1 rounded-lg bg-sky-700 hover:bg-sky-600 text-white font-bold text-[11px]">🎯 10 Sesuai Filter</button>
+                  <button type="button" id="btn-pick-reset" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-[11px]">↺ Reset</button>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <select id="filter-bb-audiens" class="bg-slate-900 border border-slate-600 rounded-lg px-2.5 py-1.5 text-xs text-white">
+                  <option value="ALL">Audiens: Semua (50)</option>
+                  <option value="Umum">Audiens: Umum</option>
+                  <option value="ASN">Audiens: ASN</option>
+                  <option value="Mahasiswa">Audiens: Mahasiswa</option>
+                </select>
+                <select id="filter-bb-jenis" class="bg-slate-900 border border-slate-600 rounded-lg px-2.5 py-1.5 text-xs text-white">
+                  <option value="ALL">Jenis: Semua</option>
+                  <option value="Dilema Harian">Dilema Harian (20)</option>
+                  <option value="Kasus Inkracht">Kasus Inkracht (18)</option>
+                  <option value="Fakta & Regulasi">Fakta &amp; Regulasi (12)</option>
+                </select>
+                <input id="filter-bb-search" type="text" placeholder="Cari judul / inisial / B01..."
+                  class="bg-slate-900 border border-slate-600 rounded-lg px-2.5 py-1.5 text-xs text-white outline-none" />
+              </div>
+
+              <!-- Daftar 50 Bank_Baliho -->
+              <div id="bank-baliho-list" class="max-h-64 overflow-y-auto space-y-1.5 pr-1"></div>
+
+              <button type="button" id="btn-create-session"
+                class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 disabled:cursor-not-allowed text-white font-black text-xs sm:text-sm uppercase tracking-wider shadow-lg transition">
+                + Buat Sesi &amp; Terbitkan Kode Bergabung
+              </button>
+            </div>
+          </div>
+
+          <!-- Kanan (5 kolom): Kartu Kode Aktif, QR Code & 10 Baliho Terpasang -->
+          <div class="lg:col-span-5 bg-slate-950/60 border border-slate-700 rounded-xl p-4 flex flex-col items-center text-center">
+            <div class="w-full flex items-center justify-between text-[11px]">
+              <span class="font-bold text-slate-400">KODE BERGABUNG AKTIF</span>
+              <span id="fac-session-status" class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-bold">BUKA</span>
+            </div>
+
+            <div id="fac-room-code-display" class="font-mono text-4xl font-black tracking-[0.2em] text-amber-400 my-1.5">DEMO26</div>
+            <div id="fac-qrcode-box" class="bg-white p-2 rounded-xl my-1.5 flex items-center justify-center min-w-[128px] min-h-[128px]"></div>
+
+            <div class="w-full flex gap-1.5 mt-2">
+              <input id="fac-share-url" type="text" readonly class="flex-1 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-[11px] text-slate-300 font-mono" />
+              <button type="button" id="btn-copy-share-url" class="px-3 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs">Salin</button>
+            </div>
+
+            <div class="w-full mt-3 pt-3 border-t border-slate-800 text-left">
+              <div class="text-[11px] font-extrabold text-slate-400 uppercase mb-1.5">10 Bank_Baliho Aktif di Sesi Ini:</div>
+              <div id="fac-active-10-list" class="max-h-40 overflow-y-auto space-y-1 text-[11px]"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 2: PAPAN SKOR SESI & EKSPOR CSV -->
+        <div id="fac-pane-board" class="hidden">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3 bg-slate-950/60 p-3 rounded-xl border border-slate-700 text-xs">
+            <div class="flex items-center gap-4">
+              <div><span class="text-slate-400">Sesi:</span> <strong id="fac-board-room" class="text-amber-400 font-mono">DEMO26</strong></div>
+              <div><span class="text-slate-400">Peserta:</span> <strong id="fac-board-count" class="text-emerald-400">0 / 100</strong></div>
+              <div><span class="text-slate-400">Rata-rata Integritas:</span> <strong id="fac-board-avg" class="text-sky-400">0%</strong></div>
+            </div>
+            <div class="flex items-center gap-2">
+              <button type="button" id="btn-refresh-board" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-bold">↻ Segarkan</button>
+              <button type="button" id="btn-export-csv" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold">⬇ Ekspor CSV</button>
+            </div>
+          </div>
+          <div class="overflow-x-auto max-h-80 rounded-xl border border-slate-700">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-slate-800 text-slate-300 sticky top-0">
+                <tr>
+                  <th class="p-2.5">#</th>
+                  <th class="p-2.5">Nama Pengendara</th>
+                  <th class="p-2.5">Instansi</th>
+                  <th class="p-2.5 text-right">Skor</th>
+                  <th class="p-2.5 text-right">Integritas</th>
+                  <th class="p-2.5 text-right">Baliho</th>
+                </tr>
+              </thead>
+              <tbody id="fac-board-tbody" class="divide-y divide-slate-800 bg-slate-950/50"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- TAB 3: KELOLA FASILITATOR (KHUSUS ADMIN) -->
+        <div id="fac-pane-admin" class="hidden space-y-4">
+          <div class="bg-slate-950/60 border border-amber-500/40 rounded-xl p-4">
+            <h4 class="text-xs font-extrabold text-amber-400 uppercase tracking-wider mb-3">+ Tambah Fasilitator Baru</h4>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
+              <input id="admin-add-email" type="email" placeholder="Email Fasilitator *" class="bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-xs text-white outline-none" />
+              <input id="admin-add-name" type="text" placeholder="Nama Lengkap *" class="bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-xs text-white outline-none" />
+              <input id="admin-add-org" type="text" placeholder="Instansi / Forum" class="bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-xs text-white outline-none" />
+              <select id="admin-add-role" class="bg-slate-900 border border-slate-600 rounded-lg px-2.5 py-2 text-xs text-white">
+                <option value="FASILITATOR">Peran: FASILITATOR</option>
+                <option value="ADMIN">Peran: ADMIN</option>
+              </select>
+              <button type="button" id="btn-admin-add-fac" class="py-2 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs">+ Simpan</button>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between gap-2">
+            <h4 class="text-xs font-extrabold text-slate-300 uppercase">Daftar Fasilitator &amp; Admin Terdaftar</h4>
+            <input id="admin-search-fac" type="text" placeholder="Cari email / nama..." class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white outline-none w-56" />
+          </div>
+
+          <div class="overflow-x-auto max-h-64 rounded-xl border border-slate-700">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-slate-800 text-slate-300 sticky top-0">
+                <tr>
+                  <th class="p-2.5">Email</th>
+                  <th class="p-2.5">Nama &amp; Instansi</th>
+                  <th class="p-2.5">Peran</th>
+                  <th class="p-2.5">Status</th>
+                  <th class="p-2.5 text-right">Aksi Admin</th>
+                </tr>
+              </thead>
+              <tbody id="admin-fac-tbody" class="divide-y divide-slate-800 bg-slate-950/50"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- TAB 4: AUDIT LOG (KHUSUS ADMIN) -->
+        <div id="fac-pane-audit" class="hidden">
+          <div class="overflow-x-auto max-h-80 rounded-xl border border-slate-700">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-slate-800 text-slate-300 sticky top-0">
+                <tr>
+                  <th class="p-2.5">Waktu</th>
+                  <th class="p-2.5">Aktor</th>
+                  <th class="p-2.5">Aktivitas</th>
+                  <th class="p-2.5">Detail</th>
+                </tr>
+              </thead>
+              <tbody id="admin-audit-tbody" class="divide-y divide-slate-800 bg-slate-950/50"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 7. MODAL PRATINJAU SOAL, PAPAN SKOR PUBLIK, CARA MAIN & SERVER GAS    -->
+  <!-- ===================================================================== -->
+  <div id="modal-preview-bb" class="hidden fixed inset-0 z-[55] bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-lg bg-slate-900 border border-slate-600 rounded-2xl p-5 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-slate-700 pb-2.5 mb-3">
+        <div id="prev-bb-header" class="text-xs font-black text-amber-400 uppercase"></div>
+        <button type="button" class="btn-close-modal w-7 h-7 rounded-lg bg-slate-800 text-slate-300 font-bold">✕</button>
+      </div>
+      <h4 id="prev-bb-title" class="text-base font-black text-white mb-2"></h4>
+      <p id="prev-bb-narasi" class="text-xs sm:text-sm text-slate-200 mb-3 leading-relaxed"></p>
+      <div id="prev-bb-opsi" class="space-y-1.5 text-xs mb-3"></div>
+      <div id="prev-bb-debrief" class="p-3 rounded-xl bg-emerald-950/50 border border-emerald-500/40 text-xs text-emerald-200"></div>
+    </div>
+  </div>
+
+  <div id="modal-leaderboard" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-2xl bg-slate-900 border border-slate-700 rounded-2xl p-5 shadow-2xl max-h-[88vh] flex flex-col">
+      <div class="flex items-center justify-between border-b border-slate-700 pb-3 mb-3">
+        <div>
+          <h3 class="text-lg font-black text-white">🏆 Papan Skor Ruangan</h3>
+          <p id="public-lb-subtitle" class="text-xs text-slate-400">Kode Ruangan: DEMO26</p>
+        </div>
+        <button type="button" class="btn-close-modal w-8 h-8 rounded-lg bg-slate-800 text-slate-300 font-bold">✕</button>
+      </div>
+      <div class="overflow-y-auto flex-1 rounded-xl border border-slate-700">
+        <table class="w-full text-left text-xs">
+          <thead class="bg-slate-800 text-slate-300 sticky top-0">
+            <tr>
+              <th class="p-2.5">#</th>
+              <th class="p-2.5">Pengendara</th>
+              <th class="p-2.5">Instansi</th>
+              <th class="p-2.5 text-right">Skor</th>
+              <th class="p-2.5 text-right">Integritas</th>
+            </tr>
+          </thead>
+          <tbody id="public-lb-tbody" class="divide-y divide-slate-800 bg-slate-950/50"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-howto" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-lg bg-slate-900 border border-slate-700 rounded-2xl p-5 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-slate-700 pb-3 mb-3">
+        <h3 class="text-lg font-black text-white">❓ Cara Bermain JALAN LURUS!</h3>
+        <button type="button" class="btn-close-modal w-8 h-8 rounded-lg bg-slate-800 text-slate-300 font-bold">✕</button>
+      </div>
+      <ul class="space-y-2.5 text-xs sm:text-sm text-slate-300 leading-relaxed">
+        <li><strong class="text-emerald-400">1. Berkendara Tertib:</strong> Gunakan <strong>Joystick</strong> (HP) atau <strong>WASD / Panah</strong> (Laptop), <strong>Spasi</strong> untuk Rem, <strong>H</strong> untuk Klakson. Hindari naik trotoar (-60) atau menyerempet kendaraan (-40).</li>
+        <li><strong class="text-amber-400">2. Klik 10 Baliho di Tepi Jalan:</strong> Sepanjang rute 2,4 km terdapat <strong>10 baliho</strong> (Kuning: Dilema Harian, Merah: Kasus <em>Inkracht</em>, Hijau: Fakta &amp; Regulasi). Klik papan 3D atau tekan tombol <strong>KLIK BALIHO</strong> / tombol <strong>E / Enter</strong>.</li>
+        <li><strong class="text-sky-400">3. Pelajari Debrief:</strong> Setiap jawaban menampilkan penjelasan singkat nilai integritas. Jawaban tepat memberi +150 poin dan menaikkan Indeks Integritas.</li>
+        <li><strong class="text-white">4. Capai Garis Finis:</strong> Skor otomatis dikirim ke Papan Skor Kelas (tahan antrean 100 peserta serentak).</li>
+      </ul>
+    </div>
+  </div>
+
+  <div id="modal-gas-config" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-xl bg-slate-900 border border-slate-700 rounded-2xl p-5 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-slate-700 pb-3 mb-3">
+        <h3 class="text-lg font-black text-white">⚙️ Pengaturan Server Google Apps Script (GAS)</h3>
+        <button type="button" class="btn-close-modal w-8 h-8 rounded-lg bg-slate-800 text-slate-300 font-bold">✕</button>
+      </div>
+      <div id="gas-status-banner" class="mb-3 px-3 py-2 rounded-xl bg-amber-500/15 border border-amber-400/40 text-amber-200 text-xs font-bold">
+        Status: Mode Demo Lokal (localStorage)
+      </div>
+      <label class="block text-xs font-bold text-slate-300 mb-1">URL Web App Google Apps Script (berakhiran /exec)</label>
+      <input id="input-gas-url" type="url" placeholder="https://script.google.com/macros/s/.../exec"
+        class="w-full bg-slate-950 border border-slate-600 focus:border-emerald-500 rounded-xl px-3 py-2.5 text-xs font-mono text-white outline-none mb-3" />
+
+      <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3 mb-4 text-[11px] text-slate-300">
+        <div class="font-extrabold text-emerald-400 mb-1">Endpoint API POST (JSON) yang digunakan Frontend:</div>
+        <div class="font-mono text-[10px] space-y-0.5 text-slate-400">
+          <div>• <span class="text-white">ping</span> — Uji koneksi server GAS</div>
+          <div>• <span class="text-white">requestOtp / verifyOtp</span> — Login OTP Fasilitator &amp; Admin</div>
+          <div>• <span class="text-white">saveFacilitators / createSession / getSession</span> — Manajemen Admin &amp; 10 Bank_Baliho</div>
+          <div>• <span class="text-white">submitScore / getLeaderboard</span> — Rekap &amp; Papan Skor 100 peserta</div>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap justify-end gap-2">
+        <button type="button" id="btn-clear-gas-url" class="px-3 py-2 rounded-xl bg-slate-800 text-slate-300 font-bold text-xs">Pakai Mode Demo</button>
+        <button type="button" id="btn-test-gas-url" class="px-3 py-2 rounded-xl bg-sky-700 hover:bg-sky-600 text-white font-bold text-xs">🔌 Simpan &amp; Uji Koneksi</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Pesan Global -->
+  <div id="global-toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-[70] px-4 py-2.5 rounded-xl bg-slate-900 border border-emerald-400 text-white text-xs sm:text-sm font-bold shadow-2xl"></div>
+
+  <!-- ===================================================================== -->
+  <!-- ENGINE APLIKASI, 50 BANK_BALIHO, THREE.JS 3D & GAS CONNECTOR          -->
+  <!-- ===================================================================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      // ===================================================================
+      // 1. KONFIGURASI BACKEND GAS & AKUN ADMIN BAWAAN
+      // ===================================================================
+      const PRIMARY_ADMIN_EMAIL = 'ekolumajangpaksi@gmail.com';
+      const DEFAULT_FACILITATORS = [
+        {
+          email: PRIMARY_ADMIN_EMAIL,
+          name: 'Ekolumajang (Admin PAKSI)',
+          org: 'PAKSI / IPAK Sulsel',
+          role: 'ADMIN',
+          status: 'AKTIF'
+        }
+      ];
+
+      let GAS_API_URL = localStorage.getItem('jl_gas_url') || '';
+
+      async function callGasApi(payload) {
+        if (!GAS_API_URL) throw new Error('DEMO_MODE');
+        const res = await fetch(GAS_API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+        if (!res.ok) throw new Error('HTTP_' + res.status);
+        return await res.json();
+      }
+
+      // ===================================================================
+      // 2. DATA KOTA & 3 MODEL MOTOR 3D
+      // ===================================================================
+      const CITIES = {
+        jakarta:  { name: 'Jakarta • Kuningan',    sky: 0x1e293b, fog: 0x1e293b },
+        makassar: { name: 'Makassar • Pettarani',  sky: 0x262135, fog: 0x262135 },
+        surabaya: { name: 'Surabaya • Tunjungan',  sky: 0x1c2533, fog: 0x1c2533 },
+        bandung:  { name: 'Bandung • Asia Afrika', sky: 0x1b2b34, fog: 0x1b2b34 }
+      };
+
+      const BIKES = [
+        {
+          id: 'bebek', name: 'Bebek Legenda',
+          desc: 'Irit, stabil, lurus, pantang nyerobot antrean.',
+          bodyColor: 0xdc2626, trimColor: 0x111827, style: 'bebek',
+          stats: { fokus: 8, rem: 9, lincah: 7, tahan: 9 }, handling: 1.0, maxSpeed: 64
+        },
+        {
+          id: 'skutik', name: 'Skutik Lincah',
+          desc: 'Lincah di kemacetan kota, tetap sabar menunggu giliran.',
+          bodyColor: 0x2563eb, trimColor: 0xf8fafc, style: 'skutik',
+          stats: { fokus: 8, rem: 8, lincah: 9, tahan: 8 }, handling: 1.15, maxSpeed: 62
+        },
+        {
+          id: 'sport', name: 'Sport Integritas',
+          desc: 'Tegas di jalur benar, tahan banting hadapi godaan pintas.',
+          bodyColor: 0x16a34a, trimColor: 0x1e293b, style: 'sport',
+          stats: { fokus: 9, rem: 8, lincah: 8, tahan: 10 }, handling: 1.08, maxSpeed: 68
+        }
+      ];
+
+      // ===================================================================
+      // 3. 50 PILIHAN BANK_BALIHO LENGKAP (20 DILEMA + 18 INKRACHT + 12 FAKTA)
+      // ===================================================================
+      const BANK_BALIHO = [
+        // --- 20 DILEMA HARIAN (B01 - B20) ---
+        { id:'B01', jenis:'Dilema Harian', audiens:'Umum', inisial:'', judul:'JALUR CEPAT LOKET', nilai:'Jujur & Adil',
+          narasi:'Saat mengurus dokumen kependudukan dan antrean panjang, oknum menawarkan proses selesai 10 menit dengan "biaya terima kasih" di luar tarif resmi. Sikap Anda?',
+          opsi:['Menerima karena sedang terburu-buru.','Menolak halus dan tetap mengikuti antrean serta prosedur resmi.','Memberi uang lebih kecil agar tidak dianggap pungli.','Meminta kenalan petugas menyelipkan berkas di belakang.'],
+          jawaban:1, debrief:'Membayar di luar tarif resmi melanggengkan pungutan liar dan merampas hak warga lain yang tertib antre. Ketertiban prosedur menjaga pelayanan publik tetap adil.' },
+        { id:'B02', jenis:'Dilema Harian', audiens:'ASN', inisial:'', judul:'TITIP ABSEN KANTOR', nilai:'Disiplin & Jujur',
+          narasi:'Rekan kerja akrab meminta Anda mengisi daftar hadirnya karena ia terlambat datang untuk urusan pribadi. Langkah berintegritas adalah...',
+          opsi:['Membantu mengisi demi menjaga pertemanan.','Menolak dengan sopan dan menyarankan ia melapor jujur sesuai aturan.','Mengisi absennya asal ia mentraktir makan siang.','Membiarkan pegawai lain yang mengisi.'],
+          jawaban:1, debrief:'Korupsi besar sering berawal dari pemakluman ketidakjujuran kecil seperti manipulasi kehadiran. Berani jujur kepada rekan membangun budaya kerja yang sehat.' },
+        { id:'B03', jenis:'Dilema Harian', audiens:'ASN', inisial:'', judul:'MOBIL DINAS LIBURAN', nilai:'Tanggung Jawab',
+          narasi:'Di akhir pekan, seorang pegawai berencana memakai mobil dinas dan BBM kantor untuk berlibur bersama keluarga ke luar kota. Penilaian Anda?',
+          opsi:['Wajar sebagai kompensasi lembur kerja.','Tidak tepat, fasilitas negara hanya boleh dipakai untuk tugas kedinasan.','Boleh asal pelat merahnya diganti sementara.','Boleh selama tidak diunggah ke media sosial.'],
+          jawaban:1, debrief:'Aset dan fasilitas negara dibiayai dari pajak masyarakat. Menggunakannya untuk kepentingan pribadi adalah penyalahgunaan wewenang yang mengikis kepercayaan publik.' },
+        { id:'B04', jenis:'Dilema Harian', audiens:'ASN', inisial:'', judul:'KUITANSI PERJALANAN DINAS', nilai:'Jujur',
+          narasi:'Saat perjalanan dinas, hotel tempat menginap menawari kuitansi kosong agar nominalnya bisa dinaikkan dari harga sebenarnya. Sikap Anda?',
+          opsi:['Menerima tawaran untuk tambahan uang saku.','Menolak tegas dan meminta kuitansi sesuai biaya riil yang dibayarkan.','Menaikkan sedikit saja agar tidak mencolok.','Menyerahkan keputusan kepada bendahara.'],
+          jawaban:1, debrief:'Penggelembungan biaya (mark-up) dan kuitansi fiktif merupakan bentuk kerugian keuangan negara. Laporan pertanggungjawaban wajib sesuai pengeluaran riil.' },
+        { id:'B05', jenis:'Dilema Harian', audiens:'ASN', inisial:'', judul:'PARSEL REKANAN PROYEK', nilai:'Mandiri & Jujur',
+          narasi:'Menjelang hari raya, rekanan proyek mengirim parsel bernilai tinggi ke rumah Anda yang bertugas di tim pengadaan. Tindakan tepat adalah...',
+          opsi:['Menerimanya karena sekadar tradisi silaturahmi.','Membagikannya ke tetangga agar tidak dinikmati sendiri.','Menolak sopan sejak awal, atau melapor ke KPK/UPG maksimal 30 hari kerja jika tak terelakkan.','Menyimpannya diam-diam di gudang.'],
+          jawaban:2, debrief:'Pemberian dari mitra kerja yang terkait jabatan berpotensi menjadi gratifikasi ilegal dan konflik kepentingan. Pelaporan tepat waktu melindungi penerima dari pidana.' },
+        { id:'B06', jenis:'Dilema Harian', audiens:'Mahasiswa', inisial:'', judul:'JOKI SKRIPSI & TUGAS', nilai:'Kerja Keras & Jujur',
+          narasi:'Mendekati tenggat kelulusan, seorang mahasiswa ditawari jasa joki skripsi lengkap hingga siap sidang dengan biaya tertentu. Sikap berintegritas?',
+          opsi:['Menggunakan jasa joki agar cepat lulus.','Menolak dan menyusun skripsi secara mandiri dengan bimbingan dosen.','Membeli sebagian bab saja agar tetap terlihat asli.','Menyalin skripsi kampus lain lalu mengganti judulnya.'],
+          jawaban:1, debrief:'Praktik joki dan plagiarisme adalah bentuk korupsi akademik yang menipu diri sendiri dan masyarakat. Integritas profesi dimulai dari kejujuran di bangku kuliah.' },
+        { id:'B07', jenis:'Dilema Harian', audiens:'Mahasiswa', inisial:'', judul:'MARK-UP SPJ KAMPUS', nilai:'Tanggung Jawab',
+          narasi:'Panitia acara organisasi mahasiswa mengusulkan menaikkan harga konsumsi di nota SPJ agar sisa dananya bisa dipakai jalan-jalan panitia. Sikap Anda?',
+          opsi:['Setuju karena panitia sudah bekerja keras.','Menolak tegas dan menyusun SPJ sesuai pengeluaran sebenarnya.','Setuju asal nominalnya kecil.','Diam saja agar tidak dianggap menghambat.'],
+          jawaban:1, debrief:'Memanipulasi SPJ organisasi mahasiswa melatih perilaku koruptif sejak dini. Dana kegiatan harus dikelola transparan dan akuntabel sesuai peruntukannya.' },
+        { id:'B08', jenis:'Dilema Harian', audiens:'Umum', inisial:'', judul:'SUAP DAMAI TILANG', nilai:'Disiplin & Berani',
+          narasi:'Anda melanggar rambu lalu lintas dan dihentikan petugas. Terlintas godaan menawarkan "uang damai" agar tidak ikut prosedur tilang resmi. Pilihan Anda?',
+          opsi:['Menawarkan uang damai agar cepat selesai.','Mengakui kesalahan dan mengikuti prosedur tilang resmi (e-Tilang/BRIVA).','Berpura-pura lupa membawa dompet.','Menyebut nama pejabat kenalan agar dibebaskan.'],
+          jawaban:1, debrief:'Memberi uang damai kepada petugas adalah bentuk suap aktif yang merusak penegakan hukum. Mengikuti prosedur resmi melatih tanggung jawab warga negara.' },
+        { id:'B09', jenis:'Dilema Harian', audiens:'Umum', inisial:'', judul:'PUNGLI PARKIR LIAR', nilai:'Adil & Berani',
+          narasi:'Di area fasilitas publik bertanda "Parkir Gratis", oknum tetap memaksa meminta tarif tinggi tanpa karcis resmi. Langkah paling konstruktif?',
+          opsi:['Membayar sambil marah-marah di tempat.','Menanyakan dasar resmi dengan tenang dan melaporkan lokasi pungli ke kanal pengaduan daerah.','Ikut memungut di tempat lain.','Membiarkannya karena sudah biasa.'],
+          jawaban:1, debrief:'Melaporkan pungutan liar ke kanal resmi (seperti SP4N-LAPOR!) membantu pemerintah menertibkan ruang publik tanpa memicu konflik fisik di lapangan.' },
+        { id:'B10', jenis:'Dilema Harian', audiens:'ASN', inisial:'', judul:'KONFLIK KEPENTINGAN', nilai:'Adil & Jujur',
+          narasi:'Perusahaan milik saudara kandung Anda ikut mendaftar dalam tender pengadaan di instansi tempat Anda menjadi panitia penilai. Sikap Anda?',
+          opsi:['Tetap menilai seperti biasa dan diam-diam membantunya.','Melaporkan adanya konflik kepentingan kepada atasan dan mengundurkan diri dari tim penilai tender tersebut.','Meminta saudara memakai nama perusahaan teman.','Memberi bocoran harga perkiraan sendiri (HPS).'],
+          jawaban:1, debrief:'Deklarasi konflik kepentingan dan penarikan diri dari proses penilaian menjaga objektivitas pengadaan serta mencegah praktik kolusi dan nepotisme.' },
+        { id:'B11', jenis:'Dilema Harian', audiens:'Mahasiswa', inisial:'', judul:'TITIP ABSEN KULIAH', nilai:'Disiplin',
+          narasi:'Teman sekelas meminta Anda menandatangani daftar hadir kuliahnya karena ia memilih nongkrong di kafe. Respons Anda?',
+          opsi:['Menandatanganinya demi solidaritas teman.','Menolak baik-baik dan mengingatkan konsekuensi kejujuran akademik.','Menandatangani sekali ini saja.','Meminta teman lain yang menandatangani.'],
+          jawaban:1, debrief:'Solidaritas sejati tidak dibangun di atas kebohongan. Membiasakan diri menolak kecurangan kecil membentuk ketangguhan karakter di dunia kerja kelak.' },
+        { id:'B12', jenis:'Dilema Harian', audiens:'Umum', inisial:'', judul:'POTONGAN BANSOS WARGA', nilai:'Peduli & Jujur',
+          narasi:'Seorang oknum pengurus lingkungan meminta potongan dari dana bantuan sosial warga dengan alasan "uang administrasi tak resmi". Sikap warga?',
+          opsi:['Relakan saja asal sebagian dana cair.','Menolak pemotongan tanpa dasar resmi dan melaporkannya ke dinas sosial atau kanal pengaduan.','Memberi potongan lebih besar agar masuk daftar berikutnya.','Diam agar tidak dikucilkan.'],
+          jawaban:1, debrief:'Dana bantuan sosial adalah hak penuh penerima manfaat tanpa potongan liar. Keberanian melapor melindungi hak warga rentan lainnya.' },
+        { id:'B13', jenis:'Dilema Harian', audiens:'ASN', inisial:'', judul:'HONOR RAPAT FIKTIF', nilai:'Jujur & Mandiri',
+          narasi:'Anda diminta menandatangani daftar penerima honor rapat yang sebenarnya tidak pernah Anda hadiri. Apa tindakan Anda?',
+          opsi:['Menandatangani saja karena sudah dianggarkan.','Menolak menandatangani karena tidak hadir dan tidak berhak menerima honor tersebut.','Menandatangani lalu menyumbangkan uangnya.','Meminta orang lain mewakili tanda tangan.'],
+          jawaban:1, debrief:'Menerima pembayaran atas kegiatan fiktif merugikan keuangan negara meskipun nilainya tampak kecil. Integritas diuji saat tidak ada orang yang mengawasi.' },
+        { id:'B14', jenis:'Dilema Harian', audiens:'Mahasiswa', inisial:'', judul:'SUAP NILAI DOSEN', nilai:'Jujur & Berani',
+          narasi:'Karena nilai ujian kurang memuaskan, beberapa mahasiswa berencana patungan membelikan hadiah mahal untuk dosen agar nilai dinaikkan. Sikap Anda?',
+          opsi:['Ikut patungan agar aman lulus mata kuliah.','Menolak ikut patungan dan memilih mengikuti ujian perbaikan/remedial secara jujur.','Memberi hadiah atas nama pribadi saja.','Menyuruh ketua kelas yang melobi.'],
+          jawaban:1, debrief:'Memberi hadiah untuk memengaruhi penilaian akademik adalah praktik suap. Prestasi yang diperoleh lewat usaha jujur jauh lebih bermartabat.' },
+        { id:'B15', jenis:'Dilema Harian', audiens:'Umum', inisial:'', judul:'CALO SIM & STNK', nilai:'Disiplin',
+          narasi:'Di depan kantor layanan kendaraan, calo menawarkan pembuatan SIM tanpa ujian praktik dengan biaya berlipat. Pilihan warga berintegritas?',
+          opsi:['Memakai jasa calo agar tidak repot ujian.','Menolak calo dan mengikuti ujian teori serta praktik secara resmi.','Menawar harga calo lebih murah.','Meminta teman menggantikan saat ujian.'],
+          jawaban:1, debrief:'SIM tanpa ujian bukan hanya melanggar aturan, tetapi juga membahayakan keselamatan pengguna jalan lain. Mengikuti ujian resmi melindungi nyawa bersama.' },
+        { id:'B16', jenis:'Dilema Harian', audiens:'ASN', inisial:'', judul:'FASILITAS HOTEL REKANAN', nilai:'Mandiri',
+          narasi:'Saat mengawasi proyek di daerah, kontraktor menawarkan pembayaran kamar hotel mewah dan tiket pesawat pulang-pergi untuk Anda. Sikap Anda?',
+          opsi:['Menerima agar anggaran kantor lebih hemat.','Menolak tegas dan menggunakan biaya perjalanan dinas resmi dari instansi.','Menerima hotelnya saja tanpa tiket.','Menerima jika proyeknya sudah selesai.'],
+          jawaban:1, debrief:'Penerimaan akomodasi dari pihak yang diawasi menciptakan utang budi dan menghilangkan independensi pengawas proyek.' },
+        { id:'B17', jenis:'Dilema Harian', audiens:'Umum', inisial:'', judul:'SERANGAN FAJAR PEMILU', nilai:'Jujur & Peduli',
+          narasi:'Menjelang pemungutan suara, tim sukses calon tertentu membagikan amplop uang agar Anda memilih kandidatnya. Sikap warga cerdas?',
+          opsi:['Menerima uangnya dan memilih kandidat tersebut.','Menolak politik uang karena biaya kampanye gelap kelak berpotensi dikembalikan lewat korupsi jabatan.','Meminta amplop dari semua calon.','Tidak peduli dan tidak ikut memilih.'],
+          jawaban:1, debrief:'Politik uang adalah akar biaya politik tinggi yang sering mendorong pejabat terpilih melakukan korupsi demi balik modal. Menolak suap suara menjaga kualitas demokrasi.' },
+        { id:'B18', jenis:'Dilema Harian', audiens:'Mahasiswa', inisial:'', judul:'DANA BEASISWA TIDAK TEPAT', nilai:'Jujur & Adil',
+          narasi:'Seorang mahasiswa dari keluarga sangat mampu berencana memalsukan surat keterangan tidak mampu demi mendapat beasiswa afirmasi. Penilaian Anda?',
+          opsi:['Sah-sah saja asal berkasnya lolos verifikasi.','Tidak etis dan curang, karena merampas hak mahasiswa kurang mampu yang benar-benar membutuhkan.','Boleh jika nilai IPK-nya tinggi.','Wajar karena kuota beasiswa masih banyak.'],
+          jawaban:1, debrief:'Memalsukan data demi bantuan pendidikan adalah bentuk ketidakadilan sosial. Kejujuran memastikan beasiswa tepat sasaran.' },
+        { id:'B19', jenis:'Dilema Harian', audiens:'ASN', inisial:'', judul:'SELEKSI PEGAWAI TITIPAN', nilai:'Adil & Berani',
+          narasi:'Seorang kenalan pejabat meminta Anda meloloskan kerabatnya dalam seleksi tenaga kontrak meski nilainya di bawah standar. Sikap Anda?',
+          opsi:['Meloloskannya demi menjaga hubungan baik.','Menolak dengan tegas dan menetapkan kelulusan murni berdasarkan hasil seleksi objektif.','Menambah nilai wawancaranya secara diam-diam.','Membuka kuota tambahan khusus untuknya.'],
+          jawaban:1, debrief:'Nepotisme dalam rekrutmen menurunkan kualitas layanan publik dan menzalimi pelamar yang berkompeten. Sistem merit wajib dijaga.' },
+        { id:'B20', jenis:'Dilema Harian', audiens:'Umum', inisial:'', judul:'TIMBANGAN CURANG PASAR', nilai:'Jujur & Sederhana',
+          narasi:'Pedagang menyadari alat timbangannya berkurang 100 gram setiap kilogram, tetapi membiarkannya demi untung lebih cepat. Dampak perilaku ini?',
+          opsi:['Strategi dagang yang wajar.','Bentuk kecurangan yang merugikan pembeli dan merusak kepercayaan jangka panjang.','Tidak masalah selama pembeli tidak tahu.','Hanya urusan teknis kecil.'],
+          jawaban:1, debrief:'Integritas berlaku di semua sektor, termasuk transaksi ekonomi harian. Kejujuran takaran adalah modal utama keberkahan dan kepercayaan pelanggan.' },
+
+        // --- 18 KASUS INKHRACHT BERINISIAL (B21 - B38) ---
+        { id:'B21', jenis:'Kasus Inkracht', audiens:'Umum', inisial:'JB', judul:'KASUS INKRACHT: JB', nilai:'Peduli & Jujur',
+          narasi:'Terpidana inisial JB (penyelenggara negara sektor sosial) terbukti memotong fee per paket dari penyedia bantuan sosial darurat. Apa dampak paling langsung bagi masyarakat?',
+          opsi:['Distribusi bantuan menjadi lebih cepat.','Volume dan kualitas bantuan pangan yang diterima warga terdampak krisis berkurang drastis.','Hanya memengaruhi laporan internal kantor.','Tidak berdampak pada penerima manfaat.'],
+          jawaban:1, debrief:'Pemotongan fee proyek merupakan tindak pidana suap dan penyalahgunaan wewenang (UU No. 31/1999 jo. UU No. 20/2001). Korupsi di masa krisis merampas hak warga paling rentan.' },
+        { id:'B22', jenis:'Kasus Inkracht', audiens:'Umum', inisial:'SN', judul:'KASUS INKRACHT: SN', nilai:'Tanggung Jawab',
+          narasi:'Dalam proyek pengadaan kartu identitas nasional, terpidana inisial SN terlibat pengaturan pemenang tender dan penggelembungan anggaran. Celah utama kasus ini adalah...',
+          opsi:['Kurangnya jumlah loket kecamatan.','Persekongkolan pengadaan, konflik kepentingan, dan lemahnya transparansi anggaran.','Perubahan desain warna kartu.','Tingginya antusiasme warga membuat KTP.'],
+          jawaban:1, debrief:'Pengaturan tender dan mark-up anggaran merugikan keuangan negara dalam skala masif (Pasal 2 & 3 UU Tipikor) serta menghambat layanan administrasi jutaan warga.' },
+        { id:'B23', jenis:'Kasus Inkracht', audiens:'ASN', inisial:'SYL', judul:'KASUS INKRACHT: SYL', nilai:'Berani & Adil',
+          narasi:'Terpidana inisial SYL (mantan pejabat kementerian sektor pertanian) terbukti melakukan pemerasan dan pemotongan setoran dari bawahan untuk kepentingan pribadi. Delik utamanya adalah...',
+          opsi:['Kesalahan administrasi perjalanan dinas.','Pemerasan dalam jabatan dan penerimaan gratifikasi yang melanggar UU Tipikor.','Inisiatif pengumpulan dana sosial.','Efisiensi belanja operasional.'],
+          jawaban:1, debrief:'Memaksa bawahan menyerahkan setoran tidak resmi adalah tindak pidana pemerasan dalam jabatan (Pasal 12 huruf e UU Tipikor) yang merusak profesionalisme birokrasi.' },
+        { id:'B24', jenis:'Kasus Inkracht', audiens:'Umum', inisial:'JG', judul:'KASUS INKRACHT: JG', nilai:'Tanggung Jawab',
+          narasi:'Pada proyek menara telekomunikasi wilayah tertinggal, terpidana inisial JG terlibat kerugian keuangan negara akibat proyek tidak sesuai spesifikasi. Dampak sosialnya adalah...',
+          opsi:['Warga di daerah 3T tetap terisolasi tanpa akses internet dan pendidikan digital yang layak.','Harga ponsel menjadi lebih murah.','Tidak berpengaruh pada warga daerah.','Mempercepat pembangunan menara baru.'],
+          jawaban:0, debrief:'Korupsi infrastruktur strategis secara langsung menghambat pemerataan pembangunan dan hak informasi warga di wilayah terdepan, terluar, dan tertinggal.' },
+        { id:'B25', jenis:'Kasus Inkracht', audiens:'Umum', inisial:'HM', judul:'KASUS INKRACHT: HM', nilai:'Peduli',
+          narasi:'Terpidana inisial HM terlibat kasus tata niaga komoditas tambang yang menimbulkan kerugian negara serta kerusakan lingkungan parah. Pelajaran utamanya adalah...',
+          opsi:['Korupsi sumber daya alam hanya merugikan kas negara.','Korupsi SDA menimbulkan kerugian berlapis: keuangan negara hilang sekaligus kerusakan ekologis jangka panjang.','Pengawasan tambang tidak diperlukan.','Kerusakan lingkungan tidak terkait tata kelola.'],
+          jawaban:1, debrief:'Korupsi di sektor sumber daya alam menggabungkan kerugian keuangan negara dengan biaya pemulihan lingkungan yang ditanggung generasi mendatang.' },
+        { id:'B26', jenis:'Kasus Inkracht', audiens:'ASN', inisial:'EP', judul:'KASUS INKRACHT: EP', nilai:'Mandiri & Jujur',
+          narasi:'Terpidana inisial EP (pejabat sektor kelautan) menerima suap melalui perantara terkait izin ekspor komoditas laut. Mengapa penggunaan rekening perantara tetap dapat dijerat hukum?',
+          opsi:['Karena perantara bukan pegawai negeri.','Penyamaran aliran dana suap tidak menghapus pidana korupsi dan dapat dijerat pasal berlapis.','Hanya berlaku untuk transaksi tunai.','Izin ekspor tidak diawasi undang-undang.'],
+          jawaban:1, debrief:'Baik penerima, pemberi, maupun pihak yang membantu menyamarkan hasil suap dapat diproses hukum berdasarkan UU Tipikor dan prinsip anti pencucian uang.' },
+        { id:'B27', jenis:'Kasus Inkracht', audiens:'ASN', inisial:'NA', judul:'KASUS INKRACHT: NA', nilai:'Jujur & Berani',
+          narasi:'Terpidana inisial NA (mantan kepala daerah di Sulawesi Selatan) terjerat kasus suap dan gratifikasi proyek infrastruktur jalan dan wisata. Dampak proyek yang disuap adalah...',
+          opsi:['Kualitas jalan dan fasilitas publik berisiko cepat rusak karena anggaran tersedot biaya suap.','Proyek selesai lebih cepat dari jadwal.','Kontraktor bekerja lebih transparan.','Anggaran daerah menjadi surplus.'],
+          jawaban:0, debrief:'Suap proyek infrastruktur selalu mengorbankan mutu pekerjaan. Akibatnya, jalan cepat rusak dan membahayakan keselamatan pengguna jalan.' },
+        { id:'B28', jenis:'Kasus Inkracht', audiens:'Mahasiswa', inisial:'IM', judul:'KASUS INKRACHT: IM', nilai:'Adil & Jujur',
+          narasi:'Terpidana inisial IM (mantan pejabat bidang olahraga) terbukti menerima suap terkait pencairan dana hibah olahraga nasional. Mengapa dana hibah rawan dikorupsi?',
+          opsi:['Karena tidak ada atlet yang berlatih.','Lemahnya transparansi, pengawasan pencairan, dan adanya permintaan fee dari oknum pengambil keputusan.','Nilai hibah terlalu kecil.','Aturan olahraga terlalu ketat.'],
+          jawaban:1, debrief:'Dana hibah publik membutuhkan pengawasan berlapis dan transparansi agar benar-benar mendukung pembinaan prestasi, bukan dinikmati oknum.' },
+        { id:'B29', jenis:'Kasus Inkracht', audiens:'ASN', inisial:'RT', judul:'KASUS INKRACHT: RT', nilai:'Berani & Jujur',
+          narasi:'Terpidana inisial RT (oknum aparat perpajakan) terbukti menerima suap untuk merekayasa nilai kewajiban pajak perusahaan. Apa akibatnya bagi negara?',
+          opsi:['Penerimaan negara dari pajak berkurang sehingga dana untuk sekolah, rumah sakit, dan jalan ikut menyusut.','Perusahaan menjadi lebih patuh hukum.','Tidak berdampak pada APBN.','Meningkatkan kepercayaan wajib pajak.'],
+          jawaban:0, debrief:'Suap di sektor perpajakan menggerogoti sumber utama pembiayaan pembangunan nasional dan menciptakan ketidakadilan bagi wajib pajak yang taat.' },
+        { id:'B30', jenis:'Kasus Inkracht', audiens:'ASN', inisial:'AL', judul:'KASUS INKRACHT: AL', nilai:'Adil',
+          narasi:'Terpidana inisial AL (oknum pimpinan penegak hukum) terbukti menerima suap terkait pengurusan perkara hukum. Bahaya terbesar korupsi di sektor peradilan adalah...',
+          opsi:['Persidangan menjadi lebih singkat.','Hukum dapat diperjualbelikan sehingga meruntuhkan rasa keadilan dan kepercayaan publik.','Biaya administrasi pengadilan turun.','Tidak memengaruhi putusan hukum.'],
+          jawaban:1, debrief:'Integritas aparat penegak hukum adalah benteng terakhir keadilan. Suap pengurusan perkara merusak prinsip kesetaraan di hadapan hukum.' },
+        { id:'B31', jenis:'Kasus Inkracht', audiens:'Umum', inisial:'RC', judul:'KASUS INKRACHT: RC', nilai:'Jujur & Peduli',
+          narasi:'Terpidana inisial RC terlibat kasus suap perizinan kawasan properti di daerah. Mengapa suap izin tata ruang berbahaya bagi warga kota?',
+          opsi:['Membuat harga properti menjadi gratis.','Mengabaikan syarat lingkungan dan keselamatan yang memicu banjir, kemacetan, serta kerusakan ruang kota.','Memperluas ruang terbuka hijau.','Mempercepat layanan transportasi umum.'],
+          jawaban:1, debrief:'Perizinan tata ruang yang bersih melindungi keselamatan jangka panjang warga kota. Suap izin menukar kepentingan publik demi keuntungan segelintir pihak.' },
+        { id:'B32', jenis:'Kasus Inkracht', audiens:'Mahasiswa', inisial:'AS', judul:'KASUS INKRACHT: AS', nilai:'Jujur & Adil',
+          narasi:'Terpidana inisial AS (mantan pimpinan perguruan tinggi negeri) terjerat kasus suap penerimaan mahasiswa baru jalur mandiri. Dampak langsungnya di dunia pendidikan adalah...',
+          opsi:['Merampas kesempatan calon mahasiswa berprestasi dan merusak marwah keadilan pendidikan.','Meningkatkan mutu riset kampus.','Membuat biaya kuliah gratis.','Tidak berpengaruh pada mahasiswa lain.'],
+          jawaban:0, debrief:'Jual beli kursi pendidikan menghancurkan prinsip meritokrasi. Kampus seharusnya menjadi teladan utama dalam menanamkan nilai kejujuran.' },
+        { id:'B33', jenis:'Kasus Inkracht', audiens:'ASN', inisial:'DS', judul:'KASUS INKRACHT: DS', nilai:'Mandiri',
+          narasi:'Terpidana inisial DS terbukti terlibat korupsi pengadaan alat simulator uji berkendara dengan modus mark-up harga. Kunci pencegahan modus mark-up adalah...',
+          opsi:['Menghapus seluruh pengadaan barang.','Transparansi e-katalog, survei harga pasar wajar, dan audit independen sebelum pembayaran.','Menunjuk vendor secara tertutup.','Menghilangkan dokumen spesifikasi teknis.'],
+          jawaban:1, debrief:'Pengadaan terbuka berbasis e-katalog dan pembandingan harga pasar yang objektif menutup ruang penggelembungan anggaran.' },
+        { id:'B34', jenis:'Kasus Inkracht', audiens:'ASN', inisial:'AM', judul:'KASUS INKRACHT: AM', nilai:'Tanggung Jawab',
+          narasi:'Terpidana inisial AM terlibat korupsi proyek pusat pelatihan olahraga yang akhirnya mangkrak. Pelajaran penting dari proyek mangkrak akibat korupsi adalah...',
+          opsi:['Uang pajak rakyat terbuang sia-sia tanpa menghasilkan fasilitas yang bisa dimanfaatkan masyarakat.','Bangunan mangkrak bisa menjadi objek wisata.','Tidak ada kerugian karena tanahnya masih ada.','Proyek dapat langsung dipakai tanpa perbaikan.'],
+          jawaban:0, debrief:'Proyek mangkrak adalah monumen nyata kerugian publik akibat korupsi perencanaan dan pelaksanaan anggaran.' },
+        { id:'B35', jenis:'Kasus Inkracht', audiens:'Umum', inisial:'MW', judul:'KASUS INKRACHT: MW', nilai:'Jujur',
+          narasi:'Terpidana inisial MW terlibat suap pengadaan alat kesehatan dan proyek daerah. Mengapa korupsi di sektor kesehatan sangat fatal?',
+          opsi:['Karena menyangkut keselamatan nyawa pasien dan kualitas layanan rumah sakit bagi masyarakat.','Hanya memengaruhi warna seragam medis.','Membuat obat menjadi lebih berlimpah.','Tidak berdampak pada pasien umum.'],
+          jawaban:0, debrief:'Alat kesehatan yang dikorupsi berisiko tidak akurat atau tidak tersedia saat darurat, sehingga mengancam nyawa masyarakat secara langsung.' },
+        { id:'B36', jenis:'Kasus Inkracht', audiens:'ASN', inisial:'KS', judul:'KASUS INKRACHT: KS', nilai:'Berani & Adil',
+          narasi:'Terpidana inisial KS (mantan kepala daerah) terjerat suap jual-beli jabatan di lingkungan pemerintah daerah. Apa dampak buruk jual-beli jabatan?',
+          opsi:['Pejabat terpilih cenderung tidak kompeten dan berpotensi korupsi untuk mengembalikan modal suapnya.','Pelayanan publik menjadi sangat cepat.','Pegawai berprestasi lebih dihargai.','Anggaran daerah menjadi lebih hemat.'],
+          jawaban:0, debrief:'Jual-beli jabatan menciptakan rantai korupsi berulang di birokrasi. Promosi jabatan wajib berbasis kompetensi dan integritas.' },
+        { id:'B37', jenis:'Kasus Inkracht', audiens:'Mahasiswa', inisial:'BP', judul:'KASUS INKRACHT: BP', nilai:'Tanggung Jawab',
+          narasi:'Terpidana inisial BP terlibat kasus korupsi pengelolaan dana investasi lembaga keuangan publik. Dampak utamanya bagi masyarakat luas adalah...',
+          opsi:['Menggerus kepercayaan publik terhadap lembaga keuangan dan berpotensi merugikan dana nasabah/negara.','Meningkatkan bunga tabungan warga.','Tidak berpengaruh pada ekonomi nasional.','Membuat pasar modal lebih stabil.'],
+          jawaban:0, debrief:'Tata kelola keuangan yang buruk dan konflik kepentingan dalam investasi publik merugikan keuangan negara dan kepercayaan ekonomi.' },
+        { id:'B38', jenis:'Kasus Inkracht', audiens:'Umum', inisial:'LA', judul:'KASUS INKRACHT: LA', nilai:'Disiplin & Jujur',
+          narasi:'Terpidana inisial LA terlibat kasus suap dan gratifikasi terkait proyek pembangunan daerah. Mengapa gratifikasi yang tidak dilaporkan dianggap berbahaya?',
+          opsi:['Karena dapat berubah menjadi suap terselubung yang memengaruhi kebijakan pejabat di kemudian hari.','Karena bentuk hadiahnya terlalu besar.','Hanya dilarang pada hari kerja.','Tidak diatur dalam undang-undang.'],
+          jawaban:0, debrief:'Gratifikasi yang berkaitan dengan jabatan adalah "suap yang tertunda". Transparansi dan pelaporan wajib dilakukan untuk memutus konflik kepentingan.' },
+
+        // --- 12 FAKTA & REGULASI (B39 - B50) ---
+        { id:'B39', jenis:'Fakta & Regulasi', audiens:'ASN', inisial:'', judul:'BATAS LAPOR 30 HARI', nilai:'Disiplin',
+          narasi:'Menurut Pasal 12C UU No. 20 Tahun 2001, berapa batas waktu maksimal bagi penyelenggara negara untuk melaporkan penerimaan gratifikasi ke KPK agar terbebas dari ancaman pidana?',
+          opsi:['7 hari kalender.','30 hari kerja sejak tanggal gratifikasi diterima.','90 hari kerja.','1 tahun anggaran.'],
+          jawaban:1, debrief:'Pelaporan gratifikasi paling lambat 30 hari kerja sejak diterima menghapus ancaman pidana bagi penerima sebagaimana diatur dalam Pasal 12C UU No. 20/2001.' },
+        { id:'B40', jenis:'Fakta & Regulasi', audiens:'Umum', inisial:'', judul:'BEDA SUAP VS PEMERASAN', nilai:'Jujur',
+          narasi:'Apa perbedaan mendasar antara tindak pidana suap dan pemerasan dalam jabatan?',
+          opsi:['Suap selalu melibatkan kesepakatan timbal balik (meeting of minds), sedangkan pemerasan ada unsur paksaan dari pejabat.','Suap hanya berupa barang, pemerasan berupa uang.','Pemerasan tidak termasuk korupsi.','Tidak ada perbedaan di antara keduanya.'],
+          jawaban:0, debrief:'Pada suap terdapat kesepakatan kedua pihak untuk saling menguntungkan secara ilegal, sedangkan pada pemerasan terdapat paksaan atau ancaman dari pihak berwenang.' },
+        { id:'B41', jenis:'Fakta & Regulasi', audiens:'Mahasiswa', inisial:'', judul:'7 KELOMPOK TIPIKOR', nilai:'Tanggung Jawab',
+          narasi:'Dalam UU Tipikor, 30 jenis tindak pidana korupsi dikelompokkan menjadi 7 kategori utama. Manakah yang BUKAN termasuk 7 kelompok tersebut?',
+          opsi:['Kerugian keuangan negara & suap-menyuap.','Penggelapan dalam jabatan & pemerasan.','Perbuatan curang, benturan kepentingan, & gratifikasi.','Pelanggaran parkir di bahu jalan.'],
+          jawaban:3, debrief:'Tujuh kelompok tipikor meliputi kerugian keuangan negara, suap-menyuap, penggelapan dalam jabatan, pemerasan, perbuatan curang, benturan kepentingan dalam pengadaan, dan gratifikasi.' },
+        { id:'B42', jenis:'Fakta & Regulasi', audiens:'ASN', inisial:'', judul:'PERAN UPG DI INSTANSI', nilai:'Mandiri',
+          narasi:'Apa fungsi utama Unit Pengendalian Gratifikasi (UPG) yang dibentuk di kementerian, lembaga, atau pemerintah daerah?',
+          opsi:['Mengatur jadwal piket pegawai.','Menerima laporan gratifikasi internal, melakukan sosialisasi, dan berkoordinasi dengan KPK.','Menyalurkan parsel hari raya.','Menentukan pemenang tender proyek.'],
+          jawaban:1, debrief:'UPG memudahkan pegawai melaporkan penerimaan gratifikasi secara cepat di tingkat instansi sebelum diteruskan sesuai ketentuan ke KPK.' },
+        { id:'B43', jenis:'Fakta & Regulasi', audiens:'Umum', inisial:'', judul:'PERLINDUNGAN PELAPOR', nilai:'Berani',
+          narasi:'Warga yang melaporkan dugaan tindak pidana korupsi dengan itikad baik berhak memperoleh perlindungan hukum. Istilah bagi pelapor internal/publik ini adalah...',
+          opsi:['Whistleblower (Penyingkap Fakta).','Broker proyek.','Makelar perkara.','Sponsor kegiatan.'],
+          jawaban:0, debrief:'Whistleblower dilindungi kerahasiaan identitas dan keamanannya sesuai peraturan perundang-undangan agar masyarakat berani melaporkan indikasi korupsi.' },
+        { id:'B44', jenis:'Fakta & Regulasi', audiens:'ASN', inisial:'', judul:'FUNGSI LHKPN PEJABAT', nilai:'Jujur',
+          narasi:'Mengapa penyelenggara negara wajib menyampaikan Laporan Harta Kekayaan Penyelenggara Negara (LHKPN) secara periodik?',
+          opsi:['Untuk pamer kekayaan di media sosial.','Sebagai instrumen transparansi, akuntabilitas, dan deteksi dini anomali peningkatan harta pejabat.','Syarat pengajuan kredit rumah.','Pengganti laporan pajak tahunan.'],
+          jawaban:1, debrief:'LHKPN memungkinkan publik dan pengawas memantau kewajaran profil harta penyelenggara negara sebelum, selama, dan setelah menjabat.' },
+        { id:'B45', jenis:'Fakta & Regulasi', audiens:'Mahasiswa', inisial:'', judul:'9 NILAI INTEGRITAS KPK', nilai:'Jujur & Berani',
+          narasi:'KPK merumuskan 9 Nilai Integritas yang sering disingkat "Jumat Bersepeda KK". Nilai apa saja yang termasuk di dalamnya?',
+          opsi:['Jujur, Mandiri, Tanggung Jawab, Berani, Sederhana, Peduli, Disiplin, Adil, Kerja Keras.','Cepat, Kaya, Populer, Pintar, Kuat, Bebas, Santai, Mewah, Tenar.','Patuh, Diam, Ikut, Aman, Rahasia, Cepat, Lincah, Hemat, Rapi.','Tegas, Keras, Kaku, Tertutup, Rahasia, Cepat, Tepat, Kuat, Aman.'],
+          jawaban:0, debrief:'Sembilan nilai integritas—Jujur, Mandiri, Tanggung Jawab, Berani, Sederhana, Peduli, Disiplin, Adil, dan Kerja Keras—adalah benteng utama pencegahan korupsi.' },
+        { id:'B46', jenis:'Fakta & Regulasi', audiens:'Umum', inisial:'', judul:'KANAL PENGADUAN RESMI', nilai:'Peduli',
+          narasi:'Jika masyarakat menemukan dugaan pungli atau korupsi layanan publik, saluran pengaduan resmi yang tepat adalah...',
+          opsi:['Menyebarkan rumor tanpa bukti.','KWS KPK (kws.kpk.go.id), SP4N-LAPOR! (lapor.go.id), atau Inspektorat/APH setempat.','Membayar pungli lalu diam.','Mengancam petugas secara pribadi.'],
+          jawaban:1, debrief:'Pelaporan melalui kanal resmi disertai kronologi dan bukti awal memudahkan aparat menindaklanjuti secara profesional dan melindungi pelapor.' },
+        { id:'B47', jenis:'Fakta & Regulasi', audiens:'ASN', inisial:'', judul:'DEFINISI BENTURAN KEPENTINGAN', nilai:'Adil',
+          narasi:'Kapan seseorang disebut berada dalam situasi benturan kepentingan (conflict of interest)?',
+          opsi:['Saat berbeda pendapat dalam rapat biasa.','Ketika kepentingan pribadi/keluarga/golongan berpotensi memengaruhi objektivitas keputusan jabatannya.','Saat bekerja lembur di akhir pekan.','Ketika pindah divisi kerja.'],
+          jawaban:1, debrief:'Mengenali dan mendeklarasikan benturan kepentingan sejak awal mencegah keputusan publik yang bias dan tidak adil.' },
+        { id:'B48', jenis:'Fakta & Regulasi', audiens:'Mahasiswa', inisial:'', judul:'PERAN MAHASISWA ANTIKORUPSI', nilai:'Berani & Peduli',
+          narasi:'Manakah peran strategis mahasiswa dalam gerakan pemberantasan korupsi di Indonesia?',
+          opsi:['Menjadi agen perubahan melalui integritas akademik, edukasi publik, dan pengawasan kebijakan secara kritis-konstruktif.','Menunggu lulus baru belajar jujur.','Hanya fokus pada nilai tanpa peduli proses.','Menghindari diskusi publik.'],
+          jawaban:0, debrief:'Mahasiswa memiliki daya kritis dan moral force untuk membangun budaya antikorupsi mulai dari kampus hingga masyarakat luas.' },
+        { id:'B49', jenis:'Fakta & Regulasi', audiens:'Umum', inisial:'', judul:'PEMBERI SUAP JUGA DIPIDANA', nilai:'Jujur',
+          narasi:'Benarkah dalam hukum Indonesia hanya pejabat penerima suap yang dapat dipidana, sementara pihak pemberi suap bebas?',
+          opsi:['Benar, pemberi hanya saksi.','Salah, baik pemberi maupun penerima suap sama-sama dapat dijerat pidana berdasarkan UU Tipikor.','Benar, jika nilainya di bawah 10 juta.','Tergantung jabatan pemberinya.'],
+          jawaban:1, debrief:'UU Tipikor memidana kedua belah pihak—baik pemberi suap aktif maupun penerima suap pasif—untuk memutus rantai permintaan dan penawaran korupsi.' },
+        { id:'B50', jenis:'Fakta & Regulasi', audiens:'Umum', inisial:'', judul:'TRISULA PEMBERANTASAN', nilai:'Tanggung Jawab',
+          narasi:'Strategi Trisula Pemberantasan Korupsi memadukan tiga pendekatan utama agar korupsi tuntas dari hulu ke hilir, yaitu...',
+          opsi:['Pendidikan (tidak mau), Pencegahan (tidak bisa), dan Penindakan (takut korupsi).','Hukuman denda saja.','Sosialisasi tanpa perbaikan sistem.','Penindakan tanpa edukasi masyarakat.'],
+          jawaban:0, debrief:'Trisula memadukan Pendidikan (membangun integritas), Pencegahan (perbaikan sistem), dan Penindakan (efek jera) secara sinergis.' }
+      ];
+
+      // 10 Baliho default untuk sesi DEMO26 (campuran Dilema, Inkracht, Fakta)
+      const DEMO_10_IDS = ['B01', 'B21', 'B39', 'B02', 'B22', 'B06', 'B27', 'B45', 'B10', 'B50'];
+
+      // ===================================================================
+      // 4. STATE APLIKASI, PENYIMPANAN LOKAL & AUDIO SYNTH
+      // ===================================================================
+      const appState = {
+        cityKey: 'jakarta',
+        bikeIndex: 0,
+        cameraMode: 'chase',
+        soundEnabled: true,
+        roomCode: 'DEMO26',
+        playerName: '',
+        playerOrg: '',
+        sensitivity: 1.0,
+        facilitatorAutoPause: false,
+        loggedUser: null, // { email, name, org, role, status }
+        selected10Ids: [...DEMO_10_IDS],
+        facActiveRoom: 'DEMO26'
+      };
+
+      // Penyimpanan lokal Fasilitator, Sesi, Audit Log, & Leaderboard
+      function getFacilitators() {
+        let list = JSON.parse(localStorage.getItem('jl_facilitators') || 'null');
+        if (!Array.isArray(list) || list.length === 0) {
+          list = [...DEFAULT_FACILITATORS];
+          localStorage.setItem('jl_facilitators', JSON.stringify(list));
+        }
+        // Pastikan admin utama selalu ada & AKTIF
+        const hasPrimary = list.some(f => f.email.toLowerCase() === PRIMARY_ADMIN_EMAIL);
+        if (!hasPrimary) {
+          list.unshift({ ...DEFAULT_FACILITATORS[0] });
+          localStorage.setItem('jl_facilitators', JSON.stringify(list));
+        }
+        return list;
+      }
+
+      function saveFacilitators(list) {
+        localStorage.setItem('jl_facilitators', JSON.stringify(list));
+        if (GAS_API_URL && appState.loggedUser) {
+          callGasApi({ action: 'saveFacilitators', actor: appState.loggedUser.email, list }).catch(() => {});
+        }
+      }
+
+      function getSessionsMap() {
+        let map = JSON.parse(localStorage.getItem('jl_sessions') || 'null');
+        if (!map || !map.DEMO26) {
+          map = map || {};
+          map.DEMO26 = {
+            roomCode: 'DEMO26',
+            eventName: 'Sesi Demo Penyuluhan Antikorupsi',
+            city: 'jakarta',
+            quota: 100,
+            billboardIds: [...DEMO_10_IDS],
+            createdBy: PRIMARY_ADMIN_EMAIL,
+            status: 'BUKA'
+          };
+          localStorage.setItem('jl_sessions', JSON.stringify(map));
+        }
+        return map;
+      }
+
+      function saveSessionObj(sess) {
+        const map = getSessionsMap();
+        map[sess.roomCode] = sess;
+        localStorage.setItem('jl_sessions', JSON.stringify(map));
+        updateLedCounters();
+      }
+
+      function addAuditLog(actor, activity, detail) {
+        const logs = JSON.parse(localStorage.getItem('jl_audit_logs') || '[]');
+        logs.unshift({
+          time: new Date().toLocaleString('id-ID'),
+          actor: actor || 'Sistem',
+          activity,
+          detail
+        });
+        localStorage.setItem('jl_audit_logs', JSON.stringify(logs.slice(0, 100)));
+      }
+
+      function getLeaderboard(roomCode) {
+        const key = 'jl_lb_' + roomCode;
+        let data = JSON.parse(localStorage.getItem(key) || 'null');
+        if (!data && roomCode === 'DEMO26') {
+          data = [
+            { name: 'Rina W.', org: 'Inspektorat', score: 1780, integrity: 96, billboards: '10/10', time: '02:18' },
+            { name: 'Budi Santoso', org: 'PAKSI Sulsel', score: 1620, integrity: 90, billboards: '9/10', time: '02:31' },
+            { name: 'Andi Pratama', org: 'Mahasiswa FH', score: 1450, integrity: 84, billboards: '8/10', time: '02:45' }
+          ];
+          localStorage.setItem(key, JSON.stringify(data));
+        }
+        return data || [];
+      }
+
+      function saveLeaderboardLocal(roomCode, entry) {
+        const list = getLeaderboard(roomCode);
+        list.push(entry);
+        list.sort((a, b) => b.score - a.score || b.integrity - a.integrity);
+        localStorage.setItem('jl_lb_' + roomCode, JSON.stringify(list.slice(0, 100)));
+        updateLedCounters();
+      }
+
+      // Web Audio API SFX
+      let audioCtx = null;
+      function playSound(type) {
+        if (!appState.soundEnabled) return;
+        if (!audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (Ctx) audioCtx = new Ctx();
+        }
+        if (!audioCtx) return;
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain); gain.connect(audioCtx.destination);
+
+        if (type === 'horn') {
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(420, now);
+          osc.frequency.setValueAtTime(520, now + 0.08);
+          gain.gain.setValueAtTime(0.11, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+          osc.start(now); osc.stop(now + 0.29);
+        } else if (type === 'correct') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(523.25, now);
+          osc.frequency.setValueAtTime(659.25, now + 0.09);
+          osc.frequency.setValueAtTime(783.99, now + 0.18);
+          gain.gain.setValueAtTime(0.14, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
+          osc.start(now); osc.stop(now + 0.42);
+        } else if (type === 'warn') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(190, now);
+          osc.frequency.linearRampToValueAtTime(115, now + 0.22);
+          gain.gain.setValueAtTime(0.16, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+          osc.start(now); osc.stop(now + 0.25);
+        } else {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(660, now);
+          gain.gain.setValueAtTime(0.08, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+          osc.start(now); osc.stop(now + 0.15);
+        }
+      }
+
+      function showGlobalToast(msg, isError) {
+        const el = document.getElementById('global-toast');
+        el.textContent = msg;
+        el.className = 'fixed bottom-5 left-1/2 -translate-x-1/2 z-[70] px-4 py-2.5 rounded-xl text-white text-xs sm:text-sm font-bold shadow-2xl border ' +
+          (isError ? 'bg-red-950 border-red-400' : 'bg-slate-900 border-emerald-400');
+        el.classList.remove('hidden');
+        clearTimeout(el._timer);
+        el._timer = setTimeout(() => el.classList.add('hidden'), 3400);
+      }
+
+      function copyTextSafe(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.select();
+        try { document.execCommand('copy'); showGlobalToast('Berhasil disalin ke clipboard!'); }
+        catch (e) { showGlobalToast('Salin manual tautan/kode tersebut.', true); }
+        document.body.removeChild(ta);
+      }
+
+      function updateLedCounters() {
+        const sessMap = getSessionsMap();
+        const lb = getLeaderboard(appState.roomCode || 'DEMO26');
+        document.getElementById('led-session-count').textContent = Object.keys(sessMap).length;
+        document.getElementById('led-score-count').textContent = lb.length.toLocaleString('id-ID');
+        document.getElementById('server-mode-badge').textContent = GAS_API_URL ? 'Server GAS' : 'Mode Demo';
+        document.getElementById('server-dot').className = 'w-2 h-2 rounded-full inline-block animate-pulse ' + (GAS_API_URL ? 'bg-emerald-400' : 'bg-amber-400');
+        const gasBanner = document.getElementById('gas-status-banner');
+        if (gasBanner) {
+          gasBanner.textContent = GAS_API_URL ? 'Status: Terhubung Server Google Apps Script' : 'Status: Mode Demo Lokal (localStorage)';
+          gasBanner.className = GAS_API_URL
+            ? 'mb-3 px-3 py-2 rounded-xl bg-emerald-500/15 border border-emerald-400/40 text-emerald-300 text-xs font-bold'
+            : 'mb-3 px-3 py-2 rounded-xl bg-amber-500/15 border border-amber-400/40 text-amber-200 text-xs font-bold';
+        }
+      }
+
+      // ===================================================================
+      // 5. BOKEH BERANDA & MODEL MOTOR 3D THREE.JS
+      // ===================================================================
+      function initBokehBackground() {
+        const canvas = document.getElementById('bokeh-canvas');
+        const ctx = canvas.getContext('2d');
+        const lights = [];
+        const colors = ['rgba(239,68,68,0.32)', 'rgba(245,158,11,0.28)', 'rgba(34,197,94,0.22)', 'rgba(255,255,255,0.18)'];
+        function resize() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+        resize(); window.addEventListener('resize', resize);
+        for (let i = 0; i < 38; i++) {
+          lights.push({ x: Math.random() * canvas.width, y: Math.random() * canvas.height, r: 8 + Math.random() * 24, vy: 0.15 + Math.random() * 0.4, color: colors[i % colors.length] });
+        }
+        function draw() {
+          if (!document.getElementById('home-screen').classList.contains('hidden')) {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            for (const l of lights) {
+              l.y += l.vy;
+              if (l.y - l.r > canvas.height) { l.y = -l.r; l.x = Math.random() * canvas.width; }
+              ctx.beginPath(); ctx.arc(l.x, l.y, l.r, 0, Math.PI * 2); ctx.fillStyle = l.color; ctx.fill();
+            }
+          }
+          requestAnimationFrame(draw);
+        }
+        draw();
+      }
+
+      function buildMotorcycleMesh(bikeCfg, includeRider) {
+        const group = new THREE.Group();
+        const bodyMat = new THREE.MeshStandardMaterial({ color: bikeCfg.bodyColor, roughness: 0.35, metalness: 0.35 });
+        const trimMat = new THREE.MeshStandardMaterial({ color: bikeCfg.trimColor, roughness: 0.6 });
+        const tireMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.9 });
+        const rimMat  = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.7, roughness: 0.3 });
+
+        const wheelR = bikeCfg.style === 'skutik' ? 0.31 : 0.37;
+        const wheelGeo = new THREE.CylinderGeometry(wheelR, wheelR, 0.16, 16);
+        wheelGeo.rotateZ(Math.PI / 2);
+        const rimGeo = new THREE.CylinderGeometry(wheelR * 0.56, wheelR * 0.56, 0.18, 12);
+        rimGeo.rotateZ(Math.PI / 2);
+
+        [-0.75, 0.75].forEach(zPos => {
+          const w = new THREE.Mesh(wheelGeo, tireMat); w.position.set(0, wheelR, zPos);
+          const r = new THREE.Mesh(rimGeo, rimMat); r.position.set(0, wheelR, zPos);
+          group.add(w, r);
+        });
+
+        const chassisH = bikeCfg.style === 'sport' ? 0.42 : 0.34;
+        const chassis = new THREE.Mesh(new THREE.BoxGeometry(0.4, chassisH, 1.38), bodyMat);
+        chassis.position.set(0, 0.68, 0);
+        group.add(chassis);
+
+        const seat = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.14, 0.76), trimMat);
+        seat.position.set(0, 0.92, 0.2);
+        group.add(seat);
+
+        if (bikeCfg.style === 'sport') {
+          const tank = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.3, 0.52), bodyMat);
+          tank.position.set(0, 1.0, -0.22);
+          group.add(tank);
+        }
+
+        const shield = new THREE.Mesh(new THREE.BoxGeometry(bikeCfg.style === 'skutik' ? 0.52 : 0.42, 0.62, 0.24), bodyMat);
+        shield.position.set(0, 0.88, -0.58); shield.rotation.x = 0.22;
+        group.add(shield);
+
+        const handleBar = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.8, 8), trimMat);
+        handleBar.rotation.z = Math.PI / 2; handleBar.position.set(0, 1.18, -0.52);
+        group.add(handleBar);
+
+        const headLamp = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.14, 0.08), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
+        headLamp.position.set(0, 1.05, -0.71);
+        const tailLamp = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.1, 0.06), new THREE.MeshBasicMaterial({ color: 0xef4444 }));
+        tailLamp.position.set(0, 0.84, 0.71);
+        group.add(headLamp, tailLamp);
+
+        if (includeRider) {
+          const jacketMat = new THREE.MeshStandardMaterial({ color: 0x0f766e, roughness: 0.7 });
+          const helmetMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.25 });
+          const visorMat  = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.1 });
+          const torso = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.58, 0.32), jacketMat);
+          torso.position.set(0, 1.28, 0.12); torso.rotation.x = -0.18;
+          const head = new THREE.Mesh(new THREE.SphereGeometry(0.2, 14, 14), helmetMat);
+          head.position.set(0, 1.72, 0.04);
+          const visor = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.1, 0.14), visorMat);
+          visor.position.set(0, 1.72, -0.12);
+          group.add(torso, head, visor);
+        }
+        return group;
+      }
+
+      // Showcase Garasi 3D di Beranda
+      let showcaseRenderer, showcaseScene, showcaseCamera, showcaseBikeGroup;
+      let showcaseDragging = false, showcasePrevX = 0, showcaseAngle = 0.6;
+
+      function initShowcase3D() {
+        const container = document.getElementById('showcase-container');
+        const canvas = document.getElementById('showcase-canvas');
+        showcaseRenderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+        showcaseRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        showcaseScene = new THREE.Scene();
+        showcaseCamera = new THREE.PerspectiveCamera(40, container.clientWidth / container.clientHeight, 0.1, 50);
+        showcaseCamera.position.set(0, 1.6, 3.6);
+        showcaseCamera.lookAt(0, 0.7, 0);
+
+        showcaseScene.add(new THREE.AmbientLight(0xffffff, 0.78));
+        const keyLight = new THREE.DirectionalLight(0xfff7ed, 1.1); keyLight.position.set(3, 5, 4);
+        const rimLight = new THREE.DirectionalLight(0x34d399, 0.6); rimLight.position.set(-4, 2, -3);
+        showcaseScene.add(keyLight, rimLight);
+
+        const disc = new THREE.Mesh(
+          new THREE.CylinderGeometry(1.45, 1.55, 0.1, 32),
+          new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5, metalness: 0.4 })
+        );
+        disc.position.y = -0.05;
+        showcaseScene.add(disc);
+        updateShowcaseBike();
+
+        function resizeShowcase() {
+          if (!container.clientWidth) return;
+          showcaseRenderer.setSize(container.clientWidth, container.clientHeight, false);
+          showcaseCamera.aspect = container.clientWidth / container.clientHeight;
+          showcaseCamera.updateProjectionMatrix();
+        }
+        resizeShowcase(); window.addEventListener('resize', resizeShowcase);
+
+        const startD = x => { showcaseDragging = true; showcasePrevX = x; };
+        const moveD = x => { if (showcaseDragging) { showcaseAngle += (x - showcasePrevX) * 0.012; showcasePrevX = x; } };
+        const endD = () => { showcaseDragging = false; };
+        container.addEventListener('mousedown', e => startD(e.clientX));
+        window.addEventListener('mousemove', e => moveD(e.clientX));
+        window.addEventListener('mouseup', endD);
+        container.addEventListener('touchstart', e => startD(e.touches[0].clientX), { passive: true });
+        container.addEventListener('touchmove', e => moveD(e.touches[0].clientX), { passive: true });
+        container.addEventListener('touchend', endD);
+
+        function animateShowcase() {
+          requestAnimationFrame(animateShowcase);
+          if (document.getElementById('home-screen').classList.contains('hidden')) return;
+          if (!showcaseDragging) showcaseAngle += 0.008;
+          if (showcaseBikeGroup) showcaseBikeGroup.rotation.y = showcaseAngle;
+          showcaseRenderer.render(showcaseScene, showcaseCamera);
+        }
+        animateShowcase();
+      }
+
+      function renderStatBar(elId, valId, val) {
+        document.getElementById(valId).textContent = val + '/10';
+        const wrap = document.getElementById(elId); wrap.innerHTML = '';
+        for (let i = 1; i <= 10; i++) {
+          const seg = document.createElement('div');
+          seg.className = 'stat-seg' + (i <= val ? ' active' : '');
+          wrap.appendChild(seg);
+        }
+      }
+
+      function updateShowcaseBike() {
+        const bike = BIKES[appState.bikeIndex];
+        if (showcaseBikeGroup) showcaseScene.remove(showcaseBikeGroup);
+        showcaseBikeGroup = buildMotorcycleMesh(bike, false);
+        showcaseScene.add(showcaseBikeGroup);
+        document.getElementById('bike-name').textContent = bike.name;
+        document.getElementById('bike-desc').textContent = bike.desc;
+        document.getElementById('bike-counter').textContent = (appState.bikeIndex + 1) + ' / ' + BIKES.length;
+        renderStatBar('stat-bar-fokus', 'stat-val-fokus', bike.stats.fokus);
+        renderStatBar('stat-bar-rem', 'stat-val-rem', bike.stats.rem);
+        renderStatBar('stat-bar-lincah', 'stat-val-lincah', bike.stats.lincah);
+        renderStatBar('stat-bar-tahan', 'stat-val-tahan', bike.stats.tahan);
+      }
+
+      // ===================================================================
+      // 6. ENGINE GAMEPLAY 3D (2.400m • 10 BALIHO TERPILIH)
+      // ===================================================================
+      const ROUTE_LENGTH = 2400;
+      let gameRenderer, gameScene, gameCamera, playerMesh;
+      let gameRunning = false, gamePaused = false, gameFinished = false;
+      let gameClock = new THREE.Clock();
+      let raycaster = new THREE.Raycaster();
+      let pointer = new THREE.Vector2();
+
+      let activeSessionBillboards = []; // Tepat 10 objek dari BANK_BALIHO
+      let trafficVehicles = [];
+      let billboardObjects = [];
+
+      const gameState = {
+        z: 0, x: 1.4, speed: 18, score: 0, integrity: 70, combo: 1,
+        cleanTimer: 0, sidewalkCooldown: 0, hitCooldown: 0, elapsed: 0,
+        answeredMap: {}, activeBillboard: null
+      };
+      const inputState = { left: false, right: false, up: false, down: false, joyX: 0, joyY: 0, braking: false };
+
+      function createBillboardTexture(bb, orderNum) {
+        const c = document.createElement('canvas');
+        c.width = 512; c.height = 256;
+        const ctx = c.getContext('2d');
+
+        let bg = '#78350f', border = '#facc15', headBg = '#facc15', headTxt = '#0f172a', label = 'DILEMA HARIAN';
+        if (bb.jenis === 'Kasus Inkracht') {
+          bg = '#7f1d1d'; border = '#f87171'; headBg = '#ef4444'; headTxt = '#ffffff'; label = 'KASUS INKRACHT';
+        } else if (bb.jenis === 'Fakta & Regulasi') {
+          bg = '#064e3b'; border = '#34d399'; headBg = '#10b981'; headTxt = '#0f172a'; label = 'FAKTA & REGULASI';
+        }
+
+        ctx.fillStyle = bg; ctx.fillRect(0, 0, 512, 256);
+        ctx.strokeStyle = border; ctx.lineWidth = 18; ctx.strokeRect(9, 9, 494, 238);
+        ctx.fillStyle = headBg; ctx.fillRect(22, 22, 468, 52);
+
+        ctx.fillStyle = headTxt; ctx.font = 'bold 24px Inter, sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText(`BALIHO #${orderNum} • ${label}`, 256, 56);
+
+        ctx.fillStyle = '#ffffff'; ctx.font = 'bold 30px Inter, sans-serif';
+        ctx.fillText(bb.judul.slice(0, 26), 256, 138);
+
+        ctx.fillStyle = '#fde047'; ctx.font = 'bold 21px Inter, sans-serif';
+        ctx.fillText('▶ KLIK BALIHO UNTUK MENJAWAB ◀', 256, 206);
+        return new THREE.CanvasTexture(c);
+      }
+
+      function createGantryTexture(text, bgHex) {
+        const c = document.createElement('canvas'); c.width = 512; c.height = 128;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = bgHex || '#0d7a45'; ctx.fillRect(0, 0, 512, 128);
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 8; ctx.strokeRect(6, 6, 500, 116);
+        ctx.fillStyle = '#ffffff'; ctx.font = 'bold 34px Inter, sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText(text, 256, 76);
+        return new THREE.CanvasTexture(c);
+      }
+
+      function createVehicleMesh(kind) {
+        const g = new THREE.Group();
+        const tireMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.9 });
+        const glassMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.15, metalness: 0.6 });
+
+        if (kind === 'excavator') {
+          const yel = new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.5 });
+          const track = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.65, 3.6), tireMat); track.position.y = 0.35;
+          const cab = new THREE.Mesh(new THREE.BoxGeometry(2.0, 1.5, 2.2), yel); cab.position.set(0, 1.4, 0.3);
+          const arm = new THREE.Mesh(new THREE.BoxGeometry(0.45, 2.2, 0.45), yel); arm.position.set(0, 2.3, -1.2); arm.rotation.x = 0.5;
+          g.add(track, cab, arm); g.userData = { halfW: 1.25, halfL: 2.0 };
+        } else if (kind === 'bus') {
+          const body = new THREE.Mesh(new THREE.BoxGeometry(2.35, 2.4, 6.2), new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.4 }));
+          body.position.set(0, 1.5, 0);
+          g.add(body); g.userData = { halfW: 1.25, halfL: 3.2 };
+        } else if (kind === 'truck') {
+          const box = new THREE.Mesh(new THREE.BoxGeometry(2.2, 2.1, 4.4), new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.6 })); box.position.set(0, 1.55, 0.5);
+          const cab = new THREE.Mesh(new THREE.BoxGeometry(2.05, 1.5, 1.5), new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.4 })); cab.position.set(0, 1.15, -2.2);
+          g.add(box, cab); g.userData = { halfW: 1.18, halfL: 2.9 };
+        } else {
+          const colors = [0xf8fafc, 0x94a3b8, 0x1e293b, 0x3b82f6, 0xef4444];
+          const body = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.72, 3.8), new THREE.MeshStandardMaterial({ color: colors[Math.floor(Math.random() * colors.length)], roughness: 0.35 }));
+          body.position.y = 0.62;
+          const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.58, 2.0), glassMat); cabin.position.set(0, 1.22, 0.1);
+          const tail = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.14, 0.08), new THREE.MeshBasicMaterial({ color: 0xef4444 })); tail.position.set(0, 0.72, 1.91);
+          g.add(body, cabin, tail); g.userData = { halfW: 0.95, halfL: 1.95 };
+        }
+        return g;
+      }
+
+      function initGameScene() {
+        const canvas = document.getElementById('game-canvas');
+        if (!gameRenderer) {
+          gameRenderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+          gameRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        }
+        gameRenderer.setSize(window.innerWidth, window.innerHeight, false);
+
+        const city = CITIES[appState.cityKey] || CITIES.jakarta;
+        gameScene = new THREE.Scene();
+        gameScene.background = new THREE.Color(city.sky);
+        gameScene.fog = new THREE.Fog(city.fog, 35, 165);
+
+        gameCamera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.1, 210);
+        gameScene.add(new THREE.AmbientLight(0xdbeafe, 0.78));
+        const sun = new THREE.DirectionalLight(0xffedd5, 1.0); sun.position.set(25, 45, 20);
+        gameScene.add(sun);
+
+        // Jalan Aspal 4 Lajur
+        const roadLen = ROUTE_LENGTH + 180;
+        const road = new THREE.Mesh(new THREE.PlaneGeometry(12, roadLen), new THREE.MeshStandardMaterial({ color: 0x272b33, roughness: 0.9 }));
+        road.rotation.x = -Math.PI / 2; road.position.set(0, 0, -ROUTE_LENGTH / 2);
+        gameScene.add(road);
+
+        // Trotoar Kiri & Kanan
+        const swMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.85 });
+        [-8.5, 8.5].forEach(xPos => {
+          const sw = new THREE.Mesh(new THREE.BoxGeometry(5, 0.25, roadLen), swMat);
+          sw.position.set(xPos, 0.125, -ROUTE_LENGTH / 2);
+          gameScene.add(sw);
+        });
+
+        // Marka Jalan
+        const markMat = new THREE.MeshBasicMaterial({ color: 0xe2e8f0 });
+        const markGeo = new THREE.PlaneGeometry(0.16, 4); markGeo.rotateX(-Math.PI / 2);
+        for (let z = 0; z < ROUTE_LENGTH + 40; z += 14) {
+          [-3, 0, 3].forEach(xLine => {
+            const m = new THREE.Mesh(markGeo, markMat); m.position.set(xLine, 0.02, -z); gameScene.add(m);
+          });
+        }
+
+        // Gedung, Ruko & Lampu Jalan
+        const bldgColors = [0x334155, 0x1e293b, 0x475569, 0x3f3f46];
+        const poleMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.6 });
+        const lampGlowMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+
+        for (let z = 12; z < ROUTE_LENGTH + 60; z += 26) {
+          [-14.5, 14.5].forEach(sideX => {
+            const h = 8 + (z * 7 % 16);
+            const b = new THREE.Mesh(new THREE.BoxGeometry(6.5, h, 15), new THREE.MeshStandardMaterial({ color: bldgColors[(z + (sideX > 0 ? 1 : 0)) % bldgColors.length], roughness: 0.8 }));
+            b.position.set(sideX, h / 2, -z);
+            gameScene.add(b);
+
+            const lPole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 6, 6), poleMat);
+            lPole.position.set(sideX > 0 ? 6.8 : -6.8, 3, -z);
+            const lBulb = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.15, 0.3), lampGlowMat);
+            lBulb.position.set(sideX > 0 ? 6.4 : -6.4, 5.9, -z);
+            gameScene.add(lPole, lBulb);
+          });
+        }
+
+        // Gantry Start, Tengah, Finis
+        [
+          { z: 45, label: city.name.toUpperCase(), bg: '#0d7a45' },
+          { z: ROUTE_LENGTH / 2, label: 'TETAP DI LAJUR • JAGA INTEGRITAS', bg: '#0d7a45' },
+          { z: ROUTE_LENGTH, label: '🏁 FINIS • JALAN LURUS! 🏁', bg: '#047857' }
+        ].forEach(gp => {
+          const pL = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 7.5, 8), poleMat); pL.position.set(-6.8, 3.75, -gp.z);
+          const pR = pL.clone(); pR.position.x = 6.8;
+          const board = new THREE.Mesh(new THREE.BoxGeometry(13.8, 2.2, 0.35), new THREE.MeshBasicMaterial({ map: createGantryTexture(gp.label, gp.bg) }));
+          board.position.set(0, 6.8, -gp.z);
+          gameScene.add(pL, pR, board);
+        });
+
+        // 10 BALIHO 3D SESUAI PILIHAN FASILITATOR PADA SESI
+        billboardObjects = [];
+        const stepZ = (ROUTE_LENGTH - 220) / activeSessionBillboards.length;
+        activeSessionBillboards.forEach((bb, idx) => {
+          const orderNum = idx + 1;
+          const zPos = 150 + idx * stepZ;
+          const side = idx % 2 === 0 ? -1 : 1;
+          const group = new THREE.Group();
+
+          const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.3, 6.6, 8), poleMat);
+          pole.position.set(side * 7.8, 3.3, -zPos);
+          group.add(pole);
+
+          const signMesh = new THREE.Mesh(
+            new THREE.BoxGeometry(7.0, 3.5, 0.36),
+            new THREE.MeshBasicMaterial({ map: createBillboardTexture(bb, orderNum) })
+          );
+          signMesh.position.set(side * 5.6, 5.2, -zPos);
+          signMesh.rotation.y = side * -0.22;
+          signMesh.userData = { billboardId: bb.id, orderNum };
+          group.add(signMesh);
+
+          gameScene.add(group);
+          billboardObjects.push({ data: bb, orderNum, z: zPos, group, signMesh, autoTriggered: false });
+        });
+
+        // Kendaraan Lalu Lintas
+        trafficVehicles = [];
+        const lanes = [-4.2, -1.4, 1.4, 4.2];
+        for (let i = 0; i < 46; i++) {
+          const zPos = 70 + i * 48 + Math.random() * 14;
+          if (zPos > ROUTE_LENGTH - 50) continue;
+          const laneX = lanes[i % lanes.length];
+          const kind = (i % 11 === 4) ? 'excavator' : (i % 7 === 2 ? 'bus' : (i % 4 === 1 ? 'truck' : 'car'));
+          const mesh = createVehicleMesh(kind);
+          mesh.position.set(laneX, 0, -zPos);
+          gameScene.add(mesh);
+          trafficVehicles.push({
+            mesh, laneX, z: zPos,
+            speed: kind === 'excavator' ? 0 : (kind === 'bus' || kind === 'truck' ? 16 : 22 + Math.random() * 10)
+          });
+        }
+
+        // Motor Pemain
+        playerMesh = buildMotorcycleMesh(BIKES[appState.bikeIndex], true);
+        playerMesh.position.set(1.4, 0, 0);
+        gameScene.add(playerMesh);
+
+        // Reset Game State
+        Object.assign(gameState, {
+          z: 0, x: 1.4, speed: 18, score: 0, integrity: 70, combo: 1,
+          cleanTimer: 0, sidewalkCooldown: 0, hitCooldown: 0, elapsed: 0,
+          answeredMap: {}, activeBillboard: null
+        });
+        gameFinished = false; gamePaused = false;
+
+        // Render 10 Pin Progress Bar
+        const pinsEl = document.getElementById('hud-billboard-pins');
+        pinsEl.innerHTML = '';
+        activeSessionBillboards.forEach((bb) => {
+          const pin = document.createElement('div');
+          pin.id = 'pin-bb-' + bb.id;
+          const col = bb.jenis === 'Kasus Inkracht' ? 'bg-red-500' : (bb.jenis === 'Fakta & Regulasi' ? 'bg-emerald-400' : 'bg-amber-400');
+          pin.className = 'w-2.5 h-2.5 rounded-full border border-white ' + col;
+          pinsEl.appendChild(pin);
+        });
+
+        document.getElementById('hud-city-badge').textContent = city.name;
+        document.getElementById('hud-city-badge-mobile').textContent = city.name;
+        updateHud();
+      }
+
+      function pushMicroToast(text, tone) {
+        const wrap = document.getElementById('micro-toast-container');
+        const el = document.createElement('div');
+        el.className = 'micro-toast px-3 py-1.5 rounded-lg border text-xs font-extrabold shadow-lg ' +
+          (tone === 'good' ? 'bg-emerald-950/90 border-emerald-400 text-emerald-200' : 'bg-red-950/90 border-red-400 text-red-200');
+        el.textContent = text;
+        wrap.appendChild(el);
+        setTimeout(() => el.remove(), 2650);
+      }
+
+      function formatTime(sec) {
+        return String(Math.floor(sec / 60)).padStart(2, '0') + ':' + String(Math.floor(sec % 60)).padStart(2, '0');
+      }
+
+      function updateHud() {
+        document.getElementById('hud-timer').textContent = formatTime(gameState.elapsed);
+        document.getElementById('hud-score').textContent = Math.max(0, Math.round(gameState.score)).toLocaleString('id-ID');
+        document.getElementById('hud-speed').textContent = Math.round(gameState.speed);
+        const answeredCount = Object.keys(gameState.answeredMap).length;
+        document.getElementById('hud-bb-count').textContent = `Baliho: ${answeredCount}/10`;
+
+        const intVal = Math.max(0, Math.min(100, Math.round(gameState.integrity)));
+        document.getElementById('hud-integrity-text').textContent = intVal + '%';
+        document.getElementById('hud-integrity-bar').style.width = intVal + '%';
+
+        const comboEl = document.getElementById('hud-combo');
+        if (gameState.combo > 1) { comboEl.textContent = 'x' + gameState.combo; comboEl.classList.remove('hidden'); }
+        else comboEl.classList.add('hidden');
+
+        const pct = Math.min(100, (gameState.z / ROUTE_LENGTH) * 100);
+        document.getElementById('hud-progress-fill').style.width = pct + '%';
+        document.getElementById('hud-progress-fill-mobile').style.width = pct + '%';
+        document.getElementById('hud-moto-marker').style.left = 'calc(' + pct + '% - 8px)';
+      }
+
+      function gameLoop() {
+        requestAnimationFrame(gameLoop);
+        if (!gameRunning || gamePaused || gameFinished) return;
+
+        const dt = Math.min(gameClock.getDelta(), 0.05);
+        gameState.elapsed += dt;
+        const bike = BIKES[appState.bikeIndex];
+
+        const braking = inputState.down || inputState.braking || inputState.joyY > 0.35;
+        if (braking) {
+          gameState.speed = Math.max(6, gameState.speed - 56 * dt);
+        } else {
+          const targetSpd = (inputState.up || inputState.joyY < -0.25) ? bike.maxSpeed : bike.maxSpeed * 0.7;
+          if (gameState.speed < targetSpd) gameState.speed = Math.min(targetSpd, gameState.speed + 30 * dt);
+          else gameState.speed = Math.max(targetSpd, gameState.speed - 14 * dt);
+        }
+
+        let steer = 0;
+        if (inputState.left) steer -= 1;
+        if (inputState.right) steer += 1;
+        if (Math.abs(inputState.joyX) > 0.1) steer = inputState.joyX;
+
+        gameState.x = Math.max(-7.2, Math.min(7.2, gameState.x + steer * 7.4 * bike.handling * appState.sensitivity * dt));
+        gameState.z += gameState.speed * 0.44 * dt;
+
+        playerMesh.position.set(gameState.x, 0, -gameState.z);
+        playerMesh.rotation.z = THREE.MathUtils.lerp(playerMesh.rotation.z, -steer * 0.22, 0.18);
+
+        // Cek Trotoar
+        if (gameState.sidewalkCooldown > 0) gameState.sidewalkCooldown -= dt;
+        if (Math.abs(gameState.x) > 5.75 && gameState.sidewalkCooldown <= 0) {
+          gameState.sidewalkCooldown = 2.2;
+          gameState.score = Math.max(0, gameState.score - 60);
+          gameState.integrity = Math.max(0, gameState.integrity - 5);
+          gameState.combo = 1;
+          gameState.speed = Math.max(12, gameState.speed * 0.65);
+          playSound('warn');
+          pushMicroToast('Jangan ambil hak pejalan kaki! -60', 'bad');
+        }
+
+        // Lalu Lintas & Senggolan
+        if (gameState.hitCooldown > 0) gameState.hitCooldown -= dt;
+        for (const v of trafficVehicles) {
+          if (v.speed > 0) {
+            v.z += v.speed * 0.25 * dt;
+            if (v.z > ROUTE_LENGTH - 30) v.z = 55;
+            v.mesh.position.z = -v.z;
+          }
+          if (Math.abs(v.z - gameState.z) < v.mesh.userData.halfL + 0.75 &&
+              Math.abs(v.laneX - gameState.x) < v.mesh.userData.halfW + 0.35 &&
+              gameState.hitCooldown <= 0) {
+            gameState.hitCooldown = 1.8;
+            gameState.score = Math.max(0, gameState.score - 40);
+            gameState.integrity = Math.max(0, gameState.integrity - 3);
+            gameState.combo = 1;
+            gameState.speed = 10;
+            playSound('warn');
+            pushMicroToast('Nyerobot antrean! -40', 'bad');
+          }
+        }
+
+        // Poin Tertib di Lajur
+        if (Math.abs(gameState.x) <= 5.5 && gameState.hitCooldown <= 0) {
+          gameState.cleanTimer += dt;
+          if (gameState.cleanTimer >= 4.5) {
+            gameState.cleanTimer = 0;
+            gameState.combo = Math.min(4, gameState.combo + 1);
+            const bonus = 15 * gameState.combo;
+            gameState.score += bonus;
+            pushMicroToast(gameState.combo > 1 ? `Sabar antre! x${gameState.combo} (+${bonus})` : `Tertib di lajur! +${bonus}`, 'good');
+          }
+        }
+
+        // Deteksi Baliho Terdekat
+        let nearby = null;
+        for (const bObj of billboardObjects) {
+          if (gameState.answeredMap[bObj.data.id]) continue;
+          const dist = bObj.z - gameState.z;
+          if (dist > -8 && dist < 48) {
+            nearby = bObj;
+            bObj.signMesh.scale.setScalar(1 + Math.sin(gameState.elapsed * 8) * 0.03);
+            if (appState.facilitatorAutoPause && dist < 16 && !bObj.autoTriggered) {
+              bObj.autoTriggered = true;
+              openBillboardModal(bObj);
+            }
+            break;
+          }
+        }
+
+        const promptWrap = document.getElementById('billboard-prompt-wrap');
+        if (nearby) {
+          gameState.activeBillboard = nearby;
+          document.getElementById('billboard-prompt-label').textContent = `KLIK BALIHO #${nearby.orderNum}`;
+          promptWrap.classList.remove('hidden');
+        } else {
+          gameState.activeBillboard = null;
+          promptWrap.classList.add('hidden');
+        }
+
+        // Kamera
+        if (appState.cameraMode === 'fpv') {
+          playerMesh.visible = false;
+          gameCamera.position.set(gameState.x, 1.55, -gameState.z - 0.35);
+          gameCamera.lookAt(gameState.x, 1.45, -gameState.z - 25);
+        } else {
+          playerMesh.visible = true;
+          gameCamera.position.set(THREE.MathUtils.lerp(gameCamera.position.x, gameState.x * 0.82, 0.14), 3.35, -gameState.z + 6.4);
+          gameCamera.lookAt(gameState.x * 0.5, 1.6, -gameState.z - 18);
+        }
+
+        if (gameState.z >= ROUTE_LENGTH) finishGame();
+        updateHud();
+        gameRenderer.render(gameScene, gameCamera);
+      }
+
+      // ===================================================================
+      // 7. MODAL BALIHO & FINISH SCREEN
+      // ===================================================================
+      function openBillboardModal(bObj) {
+        const bb = bObj.data;
+        if (!bb || gameState.answeredMap[bb.id]) return;
+        gamePaused = true;
+        playSound('chime');
+
+        const isRed = bb.jenis === 'Kasus Inkracht';
+        const isGreen = bb.jenis === 'Fakta & Regulasi';
+        const card = document.getElementById('billboard-card');
+        const header = document.getElementById('billboard-header');
+
+        card.className = 'w-full max-w-xl bg-slate-900 border-4 rounded-2xl shadow-2xl overflow-hidden my-auto ' +
+          (isRed ? 'border-red-500' : (isGreen ? 'border-emerald-400' : 'border-amber-400'));
+        header.className = (isRed ? 'bg-red-600 text-white' : (isGreen ? 'bg-emerald-500 text-slate-950' : 'bg-amber-400 text-slate-950')) +
+          ' px-5 py-3 flex items-center justify-between';
+
+        document.getElementById('billboard-badge').textContent = `BALIHO #${bObj.orderNum} (${bb.id}) • ${bb.jenis.toUpperCase()} • ${bb.audiens}`;
+        document.getElementById('billboard-title').textContent = bb.judul;
+        document.getElementById('billboard-icon').textContent = isRed ? '⚖️' : (isGreen ? '📘' : '🪧');
+
+        const metaEl = document.getElementById('billboard-meta');
+        if (bb.inisial) {
+          metaEl.textContent = `Subjek Kasus: Terpidana Inisial ${bb.inisial} • Status: Berkekuatan Hukum Tetap (Inkracht)`;
+          metaEl.classList.remove('hidden');
+        } else {
+          metaEl.classList.add('hidden');
+        }
+
+        document.getElementById('billboard-question').textContent = bb.narasi;
+        document.getElementById('billboard-debrief').classList.add('hidden');
+
+        const optsWrap = document.getElementById('billboard-options');
+        optsWrap.innerHTML = '';
+        ['A', 'B', 'C', 'D'].forEach((ltr, idx) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'w-full text-left p-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs sm:text-sm text-slate-100 font-semibold transition flex items-start gap-2.5';
+          btn.innerHTML = `<span class="px-2 py-0.5 rounded bg-slate-950 text-amber-400 font-mono font-bold shrink-0">${ltr}</span><span>${bb.opsi[idx]}</span>`;
+          btn.addEventListener('click', () => handleBillboardAnswer(bb, idx, optsWrap));
+          optsWrap.appendChild(btn);
+        });
+
+        document.getElementById('modal-billboard').classList.remove('hidden');
+      }
+
+      function handleBillboardAnswer(bb, chosenIdx, optsWrap) {
+        if (gameState.answeredMap[bb.id]) return;
+        const isCorrect = chosenIdx === bb.jawaban;
+        gameState.answeredMap[bb.id] = { correct: isCorrect, chosen: chosenIdx };
+
+        Array.from(optsWrap.children).forEach((btn, idx) => {
+          btn.disabled = true;
+          if (idx === bb.jawaban) btn.className = 'w-full text-left p-3 rounded-xl bg-emerald-900/80 border-2 border-emerald-400 text-xs sm:text-sm text-white font-bold flex items-start gap-2.5';
+          else if (idx === chosenIdx && !isCorrect) btn.className = 'w-full text-left p-3 rounded-xl bg-red-900/70 border-2 border-red-400 text-xs sm:text-sm text-red-100 font-semibold flex items-start gap-2.5';
+          else btn.classList.add('opacity-45');
+        });
+
+        const pin = document.getElementById('pin-bb-' + bb.id);
+        if (isCorrect) {
+          gameState.score += 150;
+          gameState.integrity = Math.min(100, gameState.integrity + 5);
+          playSound('correct');
+          if (pin) pin.className = 'w-3 h-3 rounded-full border border-white bg-emerald-400 shadow-[0_0_8px_#34d399]';
+        } else {
+          gameState.score += 30;
+          gameState.integrity = Math.max(0, gameState.integrity - 4);
+          playSound('warn');
+          if (pin) pin.className = 'w-3 h-3 rounded-full border border-white bg-orange-500';
+        }
+
+        const debriefBox = document.getElementById('billboard-debrief');
+        debriefBox.className = 'mt-4 p-4 rounded-xl border ' + (isCorrect ? 'bg-emerald-950/60 border-emerald-500/60' : 'bg-amber-950/50 border-amber-500/60');
+        document.getElementById('debrief-status').textContent = isCorrect ? '✅ Tepat! Celah korupsi & nilai integritas terbaca (+150 poin)' : '💡 Hati-hati celah ini! Pelajari ringkasan berikut (+30 poin)';
+        document.getElementById('debrief-text').textContent = bb.debrief;
+        document.getElementById('debrief-ref').textContent = `Nilai Integritas: ${bb.nilai}`;
+        debriefBox.classList.remove('hidden');
+        updateHud();
+      }
+
+      let lastResultPayload = null;
+      function finishGame() {
+        gameFinished = true; gameRunning = false; playSound('correct');
+        const correctCount = activeSessionBillboards.filter(b => gameState.answeredMap[b.id] && gameState.answeredMap[b.id].correct).length;
+        const intVal = Math.max(0, Math.min(100, Math.round(gameState.integrity)));
+        const scoreVal = Math.round(gameState.score);
+        const timeStr = formatTime(gameState.elapsed);
+        const predicate = intVal >= 85 ? 'Pejuang Jalan Lurus' : (intVal >= 65 ? 'Penjaga Marka' : 'Waspada Persimpangan');
+
+        document.getElementById('finish-predicate').textContent = predicate;
+        document.getElementById('finish-identity').textContent = `${appState.playerName}${appState.playerOrg ? ' • ' + appState.playerOrg : ''} • Sesi ${appState.roomCode}`;
+        document.getElementById('finish-score').textContent = scoreVal.toLocaleString('id-ID');
+        document.getElementById('finish-integrity').textContent = intVal + '%';
+        document.getElementById('finish-billboards').textContent = `${correctCount}/10`;
+        document.getElementById('finish-time').textContent = timeStr;
+
+        const refWrap = document.getElementById('finish-reflection');
+        refWrap.innerHTML = '';
+        const missed = activeSessionBillboards.filter(b => !gameState.answeredMap[b.id] || !gameState.answeredMap[b.id].correct);
+        if (missed.length === 0) {
+          refWrap.innerHTML = '<p class="text-emerald-300 font-semibold">Luar biasa! Anda membedah seluruh 10 baliho dengan tepat.</p>';
+        } else {
+          missed.slice(0, 5).forEach(b => {
+            const p = document.createElement('p');
+            p.innerHTML = `<strong class="text-white">• ${b.judul}:</strong> ${b.debrief}`;
+            refWrap.appendChild(p);
+          });
+        }
+
+        lastResultPayload = {
+          action: 'submitScore', roomCode: appState.roomCode, name: appState.playerName,
+          org: appState.playerOrg || '-', score: scoreVal, integrity: intVal,
+          billboards: `${correctCount}/10`, time: timeStr, predicate
+        };
+        document.getElementById('modal-finish').classList.remove('hidden');
+        submitScoreResilient(lastResultPayload);
+      }
+
+      async function submitScoreResilient(payload) {
+        const statusText = document.getElementById('submit-status-text');
+        const retryBtn = document.getElementById('btn-retry-submit');
+        retryBtn.classList.add('hidden');
+        localStorage.setItem('jl_pending_score', JSON.stringify(payload));
+
+        if (!GAS_API_URL) {
+          saveLeaderboardLocal(payload.roomCode, payload);
+          localStorage.removeItem('jl_pending_score');
+          statusText.textContent = '✅ Tersimpan di Papan Skor Lokal (Mode Demo).';
+          return;
+        }
+
+        const jitter = 400 + Math.floor(Math.random() * 2400);
+        statusText.textContent = '⏳ Menyimpan skor ke Papan Skor Kelas (antrean 100 peserta)...';
+        await new Promise(r => setTimeout(r, jitter));
+
+        for (let attempt = 1; attempt <= 4; attempt++) {
+          try {
+            const res = await callGasApi(payload);
+            if (res && res.ok) {
+              localStorage.removeItem('jl_pending_score');
+              statusText.textContent = '✅ Skor berhasil terkirim ke Server GAS!';
+              return;
+            }
+          } catch (e) {
+            statusText.textContent = `⏳ Server sibuk, mencoba ulang (${attempt}/4)...`;
+            await new Promise(r => setTimeout(r, attempt * 1500));
+          }
+        }
+        statusText.textContent = '⚠️ Antrean server penuh. Data aman di perangkat Anda.';
+        retryBtn.classList.remove('hidden');
+      }
+
+      // ===================================================================
+      // 8. PORTAL FASILITATOR & ADMIN (PEMILIH 50->10 BALIHO, ADMIN, AUDIT)
+      // ===================================================================
+      function renderBankBalihoPicker() {
+        const aud = document.getElementById('filter-bb-audiens').value;
+        const jen = document.getElementById('filter-bb-jenis').value;
+        const q = document.getElementById('filter-bb-search').value.trim().toLowerCase();
+
+        const filtered = BANK_BALIHO.filter(b => {
+          if (aud !== 'ALL' && b.audiens !== aud) return false;
+          if (jen !== 'ALL' && b.jenis !== jen) return false;
+          if (q && !(`${b.id} ${b.judul} ${b.inisial} ${b.narasi}`.toLowerCase().includes(q))) return false;
+          return true;
+        });
+
+        const wrap = document.getElementById('bank-baliho-list');
+        wrap.innerHTML = '';
+        const isFull = appState.selected10Ids.length >= 10;
+
+        filtered.forEach(b => {
+          const checked = appState.selected10Ids.includes(b.id);
+          const disabled = !checked && isFull;
+          const badgeCol = b.jenis === 'Kasus Inkracht'
+            ? 'bg-red-500/20 text-red-300 border-red-500/40'
+            : (b.jenis === 'Fakta & Regulasi' ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40' : 'bg-amber-500/20 text-amber-300 border-amber-500/40');
+
+          const row = document.createElement('div');
+          row.className = 'flex items-center justify-between gap-2 p-2 rounded-lg border ' +
+            (checked ? 'bg-emerald-950/40 border-emerald-500/60' : 'bg-slate-900/70 border-slate-800') +
+            (disabled ? ' opacity-45' : '');
+
+          row.innerHTML = `
+            <label class="flex items-center gap-2 flex-1 cursor-pointer min-w-0">
+              <input type="checkbox" value="${b.id}" ${checked ? 'checked' : ''} ${disabled ? 'disabled' : ''} class="bb-check w-4 h-4 accent-emerald-500 shrink-0" />
+              <span class="font-mono font-bold text-[11px] text-slate-400 shrink-0">${b.id}</span>
+              <span class="px-1.5 py-0.5 rounded border text-[10px] font-bold shrink-0 ${badgeCol}">${b.jenis === 'Dilema Harian' ? 'Dilema' : (b.jenis === 'Kasus Inkracht' ? 'Inkracht' : 'Fakta')}</span>
+              <span class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 text-[10px] font-semibold shrink-0">${b.audiens}</span>
+              <span class="text-xs font-bold text-white truncate">${b.judul}</span>
+            </label>
+            <button type="button" data-prev="${b.id}" class="btn-prev-bb px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-sky-300 text-[10px] font-bold shrink-0">Lihat</button>
+          `;
+          wrap.appendChild(row);
+        });
+
+        wrap.querySelectorAll('.bb-check').forEach(cb => {
+          cb.addEventListener('change', () => {
+            if (cb.checked) {
+              if (appState.selected10Ids.length < 10) appState.selected10Ids.push(cb.value);
+            } else {
+              appState.selected10Ids = appState.selected10Ids.filter(id => id !== cb.value);
+            }
+            updatePickerCounter();
+            renderBankBalihoPicker();
+          });
+        });
+
+        wrap.querySelectorAll('.btn-prev-bb').forEach(btn => {
+          btn.addEventListener('click', () => openPreviewModal(btn.dataset.prev));
+        });
+        updatePickerCounter();
+      }
+
+      function updatePickerCounter() {
+        const count = appState.selected10Ids.length;
+        const badge = document.getElementById('picker-counter-badge');
+        badge.textContent = `Terpilih: ${count} / 10 Baliho`;
+        badge.className = count === 10
+          ? 'w-full py-2 px-3 rounded-lg bg-emerald-500/20 border border-emerald-400 text-emerald-300 font-black text-xs text-center'
+          : 'w-full py-2 px-3 rounded-lg bg-amber-500/20 border border-amber-400 text-amber-300 font-black text-xs text-center';
+        document.getElementById('btn-create-session').disabled = count !== 10;
+      }
+
+      function openPreviewModal(bbId) {
+        const b = BANK_BALIHO.find(x => x.id === bbId);
+        if (!b) return;
+        document.getElementById('prev-bb-header').textContent = `${b.id} • ${b.jenis} • Audiens: ${b.audiens}${b.inisial ? ' • Inisial: ' + b.inisial : ''}`;
+        document.getElementById('prev-bb-title').textContent = b.judul;
+        document.getElementById('prev-bb-narasi').textContent = b.narasi;
+        const oWrap = document.getElementById('prev-bb-opsi');
+        oWrap.innerHTML = '';
+        ['A', 'B', 'C', 'D'].forEach((ltr, idx) => {
+          const d = document.createElement('div');
+          d.className = 'p-2 rounded-lg border ' + (idx === b.jawaban ? 'bg-emerald-950/60 border-emerald-500 text-emerald-200 font-bold' : 'bg-slate-950/60 border-slate-800 text-slate-300');
+          d.textContent = `${ltr}. ${b.opsi[idx]}` + (idx === b.jawaban ? ' ✓' : '');
+          oWrap.appendChild(d);
+        });
+        document.getElementById('prev-bb-debrief').textContent = 'Debrief: ' + b.debrief;
+        document.getElementById('modal-preview-bb').classList.remove('hidden');
+      }
+
+      function renderFacilitatorRoomCard(roomCode) {
+        const sess = getSessionsMap()[roomCode] || getSessionsMap().DEMO26;
+        appState.facActiveRoom = sess.roomCode;
+        document.getElementById('fac-room-code-display').textContent = sess.roomCode;
+        document.getElementById('fac-board-room').textContent = sess.roomCode;
+        const shareUrl = `${window.location.href.split('?')[0]}?kode=${sess.roomCode}`;
+        document.getElementById('fac-share-url').value = shareUrl;
+
+        const qrBox = document.getElementById('fac-qrcode-box');
+        qrBox.innerHTML = '';
+        if (typeof QRCode !== 'undefined') {
+          new QRCode(qrBox, { text: shareUrl, width: 120, height: 120, colorDark: '#0f172a', colorLight: '#ffffff' });
+        }
+
+        const listEl = document.getElementById('fac-active-10-list');
+        listEl.innerHTML = '';
+        (sess.billboardIds || DEMO_10_IDS).forEach((id, idx) => {
+          const b = BANK_BALIHO.find(x => x.id === id);
+          if (!b) return;
+          const d = document.createElement('div');
+          d.className = 'flex items-center justify-between bg-slate-900/80 px-2 py-1 rounded border border-slate-800';
+          d.innerHTML = `<span class="text-slate-200 truncate"><strong>#${idx + 1}</strong> [${b.id}] ${b.judul}</span><span class="text-[10px] text-amber-300 ml-1 shrink-0">${b.audiens}</span>`;
+          listEl.appendChild(d);
+        });
+      }
+
+      function renderAdminFacilitatorsTable() {
+        const q = document.getElementById('admin-search-fac').value.trim().toLowerCase();
+        const list = getFacilitators().filter(f => !q || `${f.email} ${f.name} ${f.org}`.toLowerCase().includes(q));
+        const tbody = document.getElementById('admin-fac-tbody');
+        tbody.innerHTML = '';
+
+        list.forEach(f => {
+          const isPrimary = f.email.toLowerCase() === PRIMARY_ADMIN_EMAIL;
+          const tr = document.createElement('tr');
+          tr.innerHTML = `
+            <td class="p-2.5 font-mono text-white">${f.email}${isPrimary ? ' <span class="text-[10px] text-amber-400">(Utama)</span>' : ''}</td>
+            <td class="p-2.5"><div class="font-bold text-slate-100">${f.name}</div><div class="text-[10px] text-slate-400">${f.org || '-'}</div></td>
+            <td class="p-2.5"><span class="px-2 py-0.5 rounded font-bold text-[10px] ${f.role === 'ADMIN' ? 'bg-amber-500/20 text-amber-300' : 'bg-sky-500/20 text-sky-300'}">${f.role}</span></td>
+            <td class="p-2.5"><span class="px-2 py-0.5 rounded font-bold text-[10px] ${f.status === 'AKTIF' ? 'bg-emerald-500/20 text-emerald-300' : 'bg-red-500/20 text-red-300'}">${f.status}</span></td>
+            <td class="p-2.5 text-right space-x-1 whitespace-nowrap">
+              ${isPrimary
+                ? '<span class="text-[10px] text-slate-500 italic">Dilindungi</span>'
+                : `<button type="button" data-act="toggle" data-email="${f.email}" class="adm-act px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-[10px] font-bold text-slate-200">${f.status === 'AKTIF' ? 'Nonaktifkan' : 'Aktifkan'}</button>
+                   <button type="button" data-act="role" data-email="${f.email}" class="adm-act px-2 py-1 rounded bg-amber-600/30 hover:bg-amber-600/50 text-[10px] font-bold text-amber-200">Ubah Peran</button>
+                   <button type="button" data-act="del" data-email="${f.email}" class="adm-act px-2 py-1 rounded bg-red-900/50 hover:bg-red-800 text-[10px] font-bold text-red-200">Hapus</button>`}
+            </td>
+          `;
+          tbody.appendChild(tr);
+        });
+
+        tbody.querySelectorAll('.adm-act').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const email = btn.dataset.email;
+            const act = btn.dataset.act;
+            let all = getFacilitators();
+            const idx = all.findIndex(x => x.email === email);
+            if (idx < 0 || email.toLowerCase() === PRIMARY_ADMIN_EMAIL) return;
+
+            if (act === 'toggle') {
+              all[idx].status = all[idx].status === 'AKTIF' ? 'NONAKTIF' : 'AKTIF';
+              addAuditLog(appState.loggedUser.email, 'Ubah Status Fasilitator', `${email} -> ${all[idx].status}`);
+            } else if (act === 'role') {
+              all[idx].role = all[idx].role === 'ADMIN' ? 'FASILITATOR' : 'ADMIN';
+              addAuditLog(appState.loggedUser.email, 'Ubah Peran Fasilitator', `${email} -> ${all[idx].role}`);
+            } else if (act === 'del') {
+              all.splice(idx, 1);
+              addAuditLog(appState.loggedUser.email, 'Hapus Fasilitator', email);
+            }
+            saveFacilitators(all);
+            renderAdminFacilitatorsTable();
+            renderAuditLogTable();
+            showGlobalToast('Daftar fasilitator diperbarui.');
+          });
+        });
+      }
+
+      function renderAuditLogTable() {
+        const logs = JSON.parse(localStorage.getItem('jl_audit_logs') || '[]');
+        const tbody = document.getElementById('admin-audit-tbody');
+        tbody.innerHTML = logs.length === 0
+          ? '<tr><td colspan="4" class="p-4 text-center text-slate-400">Belum ada aktivitas tercatat.</td></tr>'
+          : logs.map(l => `<tr><td class="p-2.5 font-mono text-[11px] text-slate-400">${l.time}</td><td class="p-2.5 text-amber-300 font-semibold">${l.actor}</td><td class="p-2.5 font-bold text-white">${l.activity}</td><td class="p-2.5 text-slate-300">${l.detail}</td></tr>`).join('');
+      }
+
+      async function loadLeaderboardTable(roomCode, tbodyId, isFac) {
+        let rows = getLeaderboard(roomCode);
+        if (GAS_API_URL) {
+          try {
+            const res = await callGasApi({ action: 'getLeaderboard', roomCode });
+            if (res && Array.isArray(res.rows)) rows = res.rows;
+          } catch (e) {}
+        }
+        const tbody = document.getElementById(tbodyId);
+        tbody.innerHTML = rows.length === 0
+          ? '<tr><td colspan="6" class="p-4 text-center text-slate-400">Belum ada peserta mencapai garis finis.</td></tr>'
+          : rows.map((r, i) => `
+            <tr class="${i < 3 ? 'bg-emerald-950/35' : ''}">
+              <td class="p-2.5 font-mono font-bold text-amber-400">${i + 1}</td>
+              <td class="p-2.5 font-bold text-white">${r.name}</td>
+              <td class="p-2.5 text-slate-300">${r.org || '-'}</td>
+              <td class="p-2.5 text-right font-mono font-bold text-amber-300">${Number(r.score).toLocaleString('id-ID')}</td>
+              <td class="p-2.5 text-right font-bold text-emerald-400">${r.integrity}%</td>
+              ${isFac ? `<td class="p-2.5 text-right font-mono text-sky-300">${r.billboards || '-'}</td>` : ''}
+            </tr>`).join('');
+
+        if (isFac) {
+          document.getElementById('fac-board-count').textContent = `${rows.length} / 100`;
+          const avg = rows.length ? Math.round(rows.reduce((s, r) => s + Number(r.integrity || 0), 0) / rows.length) : 0;
+          document.getElementById('fac-board-avg').textContent = avg + '%';
+        }
+        return rows;
+      }
+
+      // ===================================================================
+      // 9. EVENT LISTENERS
+      // ===================================================================
+      function bindAllEvents() {
+        const urlKode = new URLSearchParams(window.location.search).get('kode');
+        if (urlKode) {
+          document.getElementById('input-room-code').value = urlKode.toUpperCase().slice(0, 6);
+          appState.roomCode = urlKode.toUpperCase().slice(0, 6);
+        }
+
+        // Pilih Kota
+        document.querySelectorAll('.city-pill').forEach(btn => {
+          btn.addEventListener('click', () => {
+            appState.cityKey = btn.dataset.city;
+            document.querySelectorAll('.city-pill').forEach(b => b.className = 'city-pill px-2.5 py-2 rounded-lg text-left transition border border-white/50 bg-emerald-950/35 text-white hover:bg-white/15');
+            btn.className = 'city-pill px-2.5 py-2 rounded-lg text-left transition border-2 border-white bg-white text-emerald-900 shadow';
+            playSound('chime');
+          });
+        });
+
+        // Garasi Motor & Kamera
+        document.getElementById('btn-prev-bike').addEventListener('click', () => { appState.bikeIndex = (appState.bikeIndex - 1 + BIKES.length) % BIKES.length; updateShowcaseBike(); playSound('chime'); });
+        document.getElementById('btn-next-bike').addEventListener('click', () => { appState.bikeIndex = (appState.bikeIndex + 1) % BIKES.length; updateShowcaseBike(); playSound('chime'); });
+
+        const syncCamUI = (mode) => {
+          appState.cameraMode = mode;
+          document.getElementById('cam-btn-chase').className = mode === 'chase' ? 'py-1.5 rounded-lg text-xs font-extrabold bg-white text-slate-950 transition' : 'py-1.5 rounded-lg text-xs font-extrabold text-slate-300 hover:text-white transition';
+          document.getElementById('cam-btn-fpv').className = mode === 'fpv' ? 'py-1.5 rounded-lg text-xs font-extrabold bg-white text-slate-950 transition' : 'py-1.5 rounded-lg text-xs font-extrabold text-slate-300 hover:text-white transition';
+          document.getElementById('pause-cam-chase').className = mode === 'chase' ? 'px-3 py-1 rounded font-bold bg-emerald-600 text-white' : 'px-3 py-1 rounded font-bold text-slate-400';
+          document.getElementById('pause-cam-fpv').className = mode === 'fpv' ? 'px-3 py-1 rounded font-bold bg-emerald-600 text-white' : 'px-3 py-1 rounded font-bold text-slate-400';
+        };
+        document.getElementById('cam-btn-chase').addEventListener('click', () => syncCamUI('chase'));
+        document.getElementById('cam-btn-fpv').addEventListener('click', () => syncCamUI('fpv'));
+        document.getElementById('pause-cam-chase').addEventListener('click', () => syncCamUI('chase'));
+        document.getElementById('pause-cam-fpv').addEventListener('click', () => syncCamUI('fpv'));
+
+        document.getElementById('btn-use-demo').addEventListener('click', () => {
+          document.getElementById('input-room-code').value = 'DEMO26';
+          showGlobalToast('Kode DEMO26 diisi. Masukkan nama panggilan lalu tekan GAS!');
+        });
+
+        document.getElementById('btn-toggle-sound').addEventListener('click', e => {
+          appState.soundEnabled = !appState.soundEnabled;
+          e.currentTarget.textContent = appState.soundEnabled ? '🔊' : '🔇';
+        });
+
+        // Mulai Game (GAS!)
+        document.getElementById('btn-start-game').addEventListener('click', async () => {
+          const code = document.getElementById('input-room-code').value.trim().toUpperCase();
+          const name = document.getElementById('input-player-name').value.trim();
+          const org = document.getElementById('input-player-org').value.trim();
+          if (!code || code.length < 4) { showGlobalToast('Masukkan Kode Bergabung (atau klik Pakai Demo: DEMO26).', true); return; }
+          if (!name) { showGlobalToast('Masukkan Nama Panggilan terlebih dahulu.', true); return; }
+
+          let sess = getSessionsMap()[code];
+          if (!sess && GAS_API_URL) {
+            try {
+              const res = await callGasApi({ action: 'getSession', roomCode: code });
+              if (res && res.ok && res.session) sess = res.session;
+            } catch (e) {}
+          }
+          if (!sess) {
+            showGlobalToast(`Kode sesi "${code}" tidak ditemukan. Gunakan DEMO26 atau kode dari fasilitator.`, true);
+            return;
+          }
+
+          appState.roomCode = code;
+          appState.playerName = name;
+          appState.playerOrg = org;
+          if (sess.city && CITIES[sess.city]) appState.cityKey = sess.city;
+
+          const ids = Array.isArray(sess.billboardIds) && sess.billboardIds.length === 10 ? sess.billboardIds : DEMO_10_IDS;
+          activeSessionBillboards = ids.map(id => BANK_BALIHO.find(b => b.id === id)).filter(Boolean);
+
+          document.getElementById('home-screen').classList.add('hidden');
+          document.getElementById('game-screen').classList.remove('hidden');
+          initGameScene();
+          gameClock.getDelta();
+          gameRunning = true;
+          playSound('horn');
+        });
+
+        // Kontrol Keyboard
+        window.addEventListener('keydown', e => {
+          if (!gameRunning) return;
+          if (e.code === 'ArrowLeft' || e.code === 'KeyA') inputState.left = true;
+          if (e.code === 'ArrowRight' || e.code === 'KeyD') inputState.right = true;
+          if (e.code === 'ArrowUp' || e.code === 'KeyW') inputState.up = true;
+          if (e.code === 'ArrowDown' || e.code === 'KeyS' || e.code === 'Space') { if (e.code === 'Space') e.preventDefault(); inputState.down = true; }
+          if (e.code === 'KeyH') playSound('horn');
+          if ((e.code === 'KeyE' || e.code === 'Enter') && gameState.activeBillboard && !gamePaused) openBillboardModal(gameState.activeBillboard);
+          if (e.code === 'Escape' && document.getElementById('modal-billboard').classList.contains('hidden')) togglePauseModal();
+        });
+        window.addEventListener('keyup', e => {
+          if (e.code === 'ArrowLeft' || e.code === 'KeyA') inputState.left = false;
+          if (e.code === 'ArrowRight' || e.code === 'KeyD') inputState.right = false;
+          if (e.code === 'ArrowUp' || e.code === 'KeyW') inputState.up = false;
+          if (e.code === 'ArrowDown' || e.code === 'KeyS' || e.code === 'Space') inputState.down = false;
+        });
+
+        // Joystick Virtual
+        const jBase = document.getElementById('joystick-base');
+        const jKnob = document.getElementById('joystick-knob');
+        let jActive = false;
+        const handleJoy = (cx0, cy0) => {
+          const rect = jBase.getBoundingClientRect();
+          const cx = rect.left + rect.width / 2, cy = rect.top + rect.height / 2, maxR = rect.width / 2 - 20;
+          let dx = cx0 - cx, dy = cy0 - cy, dist = Math.hypot(dx, dy);
+          if (dist > maxR) { dx = (dx / dist) * maxR; dy = (dy / dist) * maxR; }
+          jKnob.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
+          inputState.joyX = dx / maxR; inputState.joyY = dy / maxR;
+        };
+        const resetJoy = () => { jActive = false; inputState.joyX = 0; inputState.joyY = 0; jKnob.style.transform = 'translate(-50%, -50%)'; };
+        jBase.addEventListener('touchstart', e => { jActive = true; handleJoy(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
+        jBase.addEventListener('touchmove', e => { if (jActive) handleJoy(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
+        jBase.addEventListener('touchend', resetJoy);
+        jBase.addEventListener('mousedown', e => { jActive = true; handleJoy(e.clientX, e.clientY); });
+        window.addEventListener('mousemove', e => { if (jActive) handleJoy(e.clientX, e.clientY); });
+        window.addEventListener('mouseup', () => { if (jActive) resetJoy(); });
+
+        const btnBrake = document.getElementById('btn-brake');
+        ['mousedown', 'touchstart'].forEach(ev => btnBrake.addEventListener(ev, () => inputState.braking = true, { passive: true }));
+        ['mouseup', 'mouseleave', 'touchend'].forEach(ev => btnBrake.addEventListener(ev, () => inputState.braking = false));
+        document.getElementById('btn-horn').addEventListener('click', () => playSound('horn'));
+
+        // Raycaster Klik Baliho 3D
+        document.getElementById('game-canvas').addEventListener('pointerdown', e => {
+          if (!gameRunning || gamePaused) return;
+          pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+          pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+          raycaster.setFromCamera(pointer, gameCamera);
+          const hits = raycaster.intersectObjects(billboardObjects.map(b => b.signMesh));
+          if (hits.length > 0) {
+            const bObj = billboardObjects.find(b => b.data.id === hits[0].object.userData.billboardId);
+            if (bObj && !gameState.answeredMap[bObj.data.id]) openBillboardModal(bObj);
+          }
+        });
+        document.getElementById('btn-open-active-billboard').addEventListener('click', () => {
+          if (gameState.activeBillboard) openBillboardModal(gameState.activeBillboard);
+        });
+        document.getElementById('btn-continue-ride').addEventListener('click', () => {
+          document.getElementById('modal-billboard').classList.add('hidden');
+          gameClock.getDelta(); gamePaused = false;
+        });
+
+        // Pause Modal
+        function togglePauseModal() {
+          gamePaused = !gamePaused;
+          document.getElementById('modal-pause').classList.toggle('hidden', !gamePaused);
+          if (!gamePaused) gameClock.getDelta();
+        }
+        document.getElementById('btn-pause-game').addEventListener('click', togglePauseModal);
+        document.getElementById('btn-resume-game').addEventListener('click', togglePauseModal);
+        document.getElementById('btn-restart-game').addEventListener('click', () => { document.getElementById('modal-pause').classList.add('hidden'); initGameScene(); gameClock.getDelta(); gameRunning = true; });
+        document.getElementById('btn-quit-to-home').addEventListener('click', () => { gameRunning = false; document.getElementById('modal-pause').classList.add('hidden'); document.getElementById('game-screen').classList.add('hidden'); document.getElementById('home-screen').classList.remove('hidden'); });
+        document.getElementById('setting-sensitivity').addEventListener('input', e => {
+          appState.sensitivity = parseFloat(e.target.value);
+          document.getElementById('label-sensitivity').textContent = appState.sensitivity < 0.9 ? 'Halus' : (appState.sensitivity > 1.2 ? 'Gesit' : 'Normal');
+        });
+        document.getElementById('setting-facilitator-pause').addEventListener('change', e => appState.facilitatorAutoPause = e.target.checked);
+
+        // Finish Modal
+        document.getElementById('btn-retry-submit').addEventListener('click', () => { if (lastResultPayload) submitScoreResilient(lastResultPayload); });
+        document.getElementById('btn-finish-leaderboard').addEventListener('click', () => {
+          document.getElementById('modal-finish').classList.add('hidden');
+          document.getElementById('public-lb-subtitle').textContent = 'Kode Ruangan: ' + appState.roomCode;
+          loadLeaderboardTable(appState.roomCode, 'public-lb-tbody', false);
+          document.getElementById('modal-leaderboard').classList.remove('hidden');
+        });
+        document.getElementById('btn-finish-replay').addEventListener('click', () => { document.getElementById('modal-finish').classList.add('hidden'); initGameScene(); gameClock.getDelta(); gameRunning = true; });
+        document.getElementById('btn-finish-home').addEventListener('click', () => { document.getElementById('modal-finish').classList.add('hidden'); document.getElementById('game-screen').classList.add('hidden'); document.getElementById('home-screen').classList.remove('hidden'); });
+
+        // Modal Beranda
+        document.getElementById('btn-open-leaderboard').addEventListener('click', () => {
+          const code = document.getElementById('input-room-code').value.trim().toUpperCase() || 'DEMO26';
+          document.getElementById('public-lb-subtitle').textContent = 'Kode Ruangan: ' + code;
+          loadLeaderboardTable(code, 'public-lb-tbody', false);
+          document.getElementById('modal-leaderboard').classList.remove('hidden');
+        });
+        document.getElementById('btn-open-howto').addEventListener('click', () => document.getElementById('modal-howto').classList.remove('hidden'));
+        document.getElementById('btn-open-gas-config').addEventListener('click', () => {
+          document.getElementById('input-gas-url').value = GAS_API_URL;
+          updateLedCounters();
+          document.getElementById('modal-gas-config').classList.remove('hidden');
+        });
+        document.getElementById('btn-clear-gas-url').addEventListener('click', () => {
+          GAS_API_URL = ''; localStorage.removeItem('jl_gas_url'); document.getElementById('input-gas-url').value = '';
+          updateLedCounters(); showGlobalToast('Beralih ke Mode Demo Lokal.');
+        });
+        document.getElementById('btn-test-gas-url').addEventListener('click', async () => {
+          const url = document.getElementById('input-gas-url').value.trim();
+          if (!url) { GAS_API_URL = ''; localStorage.removeItem('jl_gas_url'); updateLedCounters(); showGlobalToast('Mode Demo Lokal aktif.'); return; }
+          GAS_API_URL = url; localStorage.setItem('jl_gas_url', url); updateLedCounters();
+          try {
+            const res = await callGasApi({ action: 'ping' });
+            showGlobalToast(res && res.ok ? '✅ Terhubung ke Server GAS!' : '⚠️ URL tersimpan, respons server belum standar.');
+          } catch (e) {
+            showGlobalToast('⚠️ URL tersimpan, namun uji ping gagal. Cek izin deploy Web App GAS (Anyone).', true);
+          }
+        });
+
+        document.querySelectorAll('.btn-close-modal').forEach(btn => btn.addEventListener('click', () => btn.closest('.fixed').classList.add('hidden')));
+
+        // Portal Fasilitator & Admin (OTP)
+        document.getElementById('btn-open-facilitator').addEventListener('click', () => {
+          document.getElementById('fac-demo-banner').classList.toggle('hidden', !!GAS_API_URL);
+          document.getElementById('modal-facilitator').classList.remove('hidden');
+        });
+
+        let pendingUser = null;
+        document.getElementById('btn-request-otp').addEventListener('click', async () => {
+          const email = document.getElementById('fac-email-input').value.trim().toLowerCase();
+          const found = getFacilitators().find(f => f.email.toLowerCase() === email && f.status === 'AKTIF');
+          if (!GAS_API_URL) {
+            if (!found) { showGlobalToast('Email tidak terdaftar atau berstatus NONAKTIF di whitelist.', true); return; }
+            pendingUser = found;
+            document.getElementById('fac-otp-info').textContent = `Mode Demo Lokal: Gunakan kode OTP simulasi 123456 untuk masuk sebagai ${found.name}.`;
+            document.getElementById('fac-step-email').classList.add('hidden');
+            document.getElementById('fac-step-otp').classList.remove('hidden');
+            return;
+          }
+          try {
+            const res = await callGasApi({ action: 'requestOtp', email });
+            if (res && res.ok) {
+              pendingUser = res.user || found || { email, name: email, role: email === PRIMARY_ADMIN_EMAIL ? 'ADMIN' : 'FASILITATOR', status: 'AKTIF' };
+              document.getElementById('fac-otp-info').textContent = `Kode OTP 6 digit telah dikirim ke ${email}.`;
+              document.getElementById('fac-step-email').classList.add('hidden');
+              document.getElementById('fac-step-otp').classList.remove('hidden');
+            } else {
+              showGlobalToast(res.message || 'Email tidak terdaftar atau nonaktif.', true);
+            }
+          } catch (e) { showGlobalToast('Gagal menghubungi Server GAS.', true); }
+        });
+
+        document.getElementById('btn-back-email').addEventListener('click', () => {
+          document.getElementById('fac-step-otp').classList.add('hidden');
+          document.getElementById('fac-step-email').classList.remove('hidden');
+        });
+
+        document.getElementById('btn-verify-otp').addEventListener('click', async () => {
+          const otp = document.getElementById('fac-otp-input').value.trim();
+          if (otp.length !== 6) { showGlobalToast('Masukkan 6 digit kode OTP.', true); return; }
+          if (!GAS_API_URL) {
+            if (otp !== '123456') { showGlobalToast('Kode OTP simulasi salah. Gunakan 123456.', true); return; }
+          } else {
+            try {
+              const res = await callGasApi({ action: 'verifyOtp', email: pendingUser.email, otp });
+              if (!res || !res.ok) { showGlobalToast(res.message || 'OTP tidak valid.', true); return; }
+              if (res.user) pendingUser = res.user;
+            } catch (e) { showGlobalToast('Gagal verifikasi OTP ke Server GAS.', true); return; }
+          }
+
+          appState.loggedUser = pendingUser;
+          addAuditLog(pendingUser.email, 'Login OTP', `Berhasil masuk (${pendingUser.role})`);
+
+          const isAdmin = pendingUser.role === 'ADMIN';
+          document.getElementById('fac-role-badge').textContent = isAdmin ? 'ADMIN & FASILITATOR' : 'FASILITATOR';
+          document.getElementById('fac-logged-name').textContent = pendingUser.name;
+          document.getElementById('fac-logged-email').textContent = pendingUser.email;
+          document.getElementById('tab-btn-admin').classList.toggle('hidden', !isAdmin);
+          document.getElementById('tab-btn-audit').classList.toggle('hidden', !isAdmin);
+
+          document.getElementById('fac-step-otp').classList.add('hidden');
+          document.getElementById('fac-step-dashboard').classList.remove('hidden');
+          renderBankBalihoPicker();
+          renderFacilitatorRoomCard(appState.facActiveRoom);
+          if (isAdmin) { renderAdminFacilitatorsTable(); renderAuditLogTable(); }
+        });
+
+        document.getElementById('btn-fac-logout').addEventListener('click', () => {
+          appState.loggedUser = null;
+          document.getElementById('fac-otp-input').value = '';
+          document.getElementById('fac-step-dashboard').classList.add('hidden');
+          document.getElementById('fac-step-email').classList.remove('hidden');
+        });
+
+        // Navigasi Tab Dasbor Fasilitator & Admin
+        document.querySelectorAll('.fac-tab-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const tab = btn.dataset.factab;
+            ['session', 'board', 'admin', 'audit'].forEach(t => {
+              document.getElementById('fac-pane-' + t).classList.toggle('hidden', t !== tab);
+            });
+            document.querySelectorAll('.fac-tab-btn').forEach(b => {
+              b.className = b.dataset.factab === tab
+                ? 'fac-tab-btn px-3.5 py-2 rounded-xl bg-emerald-600 text-white font-bold text-xs'
+                : 'fac-tab-btn px-3.5 py-2 rounded-xl bg-slate-800 text-slate-300 hover:text-white font-bold text-xs';
+            });
+            if (tab === 'board') loadLeaderboardTable(appState.facActiveRoom, 'fac-board-tbody', true);
+            if (tab === 'admin') renderAdminFacilitatorsTable();
+            if (tab === 'audit') renderAuditLogTable();
+          });
+        });
+
+        // Filter & Tombol Cepat 50 Bank_Baliho
+        ['filter-bb-audiens', 'filter-bb-jenis', 'filter-bb-search'].forEach(id => {
+          document.getElementById(id).addEventListener('input', renderBankBalihoPicker);
+        });
+        document.getElementById('btn-pick-auto10').addEventListener('click', () => {
+          const dilema = BANK_BALIHO.filter(b => b.jenis === 'Dilema Harian').sort(() => Math.random() - 0.5).slice(0, 4);
+          const inkracht = BANK_BALIHO.filter(b => b.jenis === 'Kasus Inkracht').sort(() => Math.random() - 0.5).slice(0, 4);
+          const fakta = BANK_BALIHO.filter(b => b.jenis === 'Fakta & Regulasi').sort(() => Math.random() - 0.5).slice(0, 2);
+          appState.selected10Ids = [...dilema, ...inkracht, ...fakta].map(b => b.id);
+          renderBankBalihoPicker();
+          showGlobalToast('10 Bank_Baliho campuran dipilih otomatis.');
+        });
+        document.getElementById('btn-pick-filter10').addEventListener('click', () => {
+          const aud = document.getElementById('filter-bb-audiens').value;
+          const jen = document.getElementById('filter-bb-jenis').value;
+          const pool = BANK_BALIHO.filter(b => (aud === 'ALL' || b.audiens === aud) && (jen === 'ALL' || b.jenis === jen));
+          appState.selected10Ids = pool.sort(() => Math.random() - 0.5).slice(0, 10).map(b => b.id);
+          renderBankBalihoPicker();
+          showGlobalToast(`${appState.selected10Ids.length} Bank_Baliho dipilih sesuai filter.`);
+        });
+        document.getElementById('btn-pick-reset').addEventListener('click', () => { appState.selected10Ids = []; renderBankBalihoPicker(); });
+
+        // Buat Sesi Baru & Terbitkan Kode
+        document.getElementById('btn-create-session').addEventListener('click', async () => {
+          if (appState.selected10Ids.length !== 10) { showGlobalToast('Pilih tepat 10 Bank_Baliho terlebih dahulu.', true); return; }
+          const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+          let code = 'JL';
+          for (let i = 0; i < 4; i++) code += chars[Math.floor(Math.random() * chars.length)];
+
+          const sess = {
+            roomCode: code,
+            eventName: document.getElementById('fac-event-name').value.trim() || 'Penyuluhan Antikorupsi',
+            city: document.getElementById('fac-event-city').value,
+            quota: Number(document.getElementById('fac-event-quota').value) || 100,
+            billboardIds: [...appState.selected10Ids],
+            createdBy: appState.loggedUser.email,
+            status: 'BUKA'
+          };
+
+          saveSessionObj(sess);
+          addAuditLog(appState.loggedUser.email, 'Buat Sesi', `Kode ${code} (${sess.city}) • 10 Baliho`);
+          if (GAS_API_URL) {
+            callGasApi({ action: 'createSession', session: sess }).catch(() => {});
+          }
+          renderFacilitatorRoomCard(code);
+          showGlobalToast(`Sesi berhasil dibuat! Kode Bergabung: ${code}`);
+        });
+
+        document.getElementById('btn-copy-share-url').addEventListener('click', () => copyTextSafe(document.getElementById('fac-share-url').value));
+        document.getElementById('btn-refresh-board').addEventListener('click', () => loadLeaderboardTable(appState.facActiveRoom, 'fac-board-tbody', true));
+        document.getElementById('btn-export-csv').addEventListener('click', async () => {
+          const rows = await loadLeaderboardTable(appState.facActiveRoom, 'fac-board-tbody', true);
+          const lines = ['Peringkat,Nama,Instansi,Skor,Integritas(%),Baliho'];
+          rows.forEach((r, i) => lines.push([i + 1, `"${r.name}"`, `"${r.org || '-'}"`, r.score, r.integrity, `"${r.billboards || '-'}"`].join(',')));
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' }));
+          a.download = `Rekap_JalanLurus_${appState.facActiveRoom}.csv`;
+          a.click();
+          showGlobalToast('Rekap CSV berhasil diunduh!');
+        });
+
+        // Admin Tambah Fasilitator
+        document.getElementById('admin-search-fac').addEventListener('input', renderAdminFacilitatorsTable);
+        document.getElementById('btn-admin-add-fac').addEventListener('click', () => {
+          const email = document.getElementById('admin-add-email').value.trim().toLowerCase();
+          const name = document.getElementById('admin-add-name').value.trim();
+          const org = document.getElementById('admin-add-org').value.trim() || '-';
+          const role = document.getElementById('admin-add-role').value;
+
+          if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { showGlobalToast('Format email tidak valid.', true); return; }
+          if (!name) { showGlobalToast('Nama lengkap wajib diisi.', true); return; }
+
+          const all = getFacilitators();
+          if (all.some(f => f.email.toLowerCase() === email)) { showGlobalToast('Email tersebut sudah terdaftar.', true); return; }
+
+          all.push({ email, name, org, role, status: 'AKTIF' });
+          saveFacilitators(all);
+          addAuditLog(appState.loggedUser.email, 'Tambah Fasilitator', `${email} (${role})`);
+
+          document.getElementById('admin-add-email').value = '';
+          document.getElementById('admin-add-name').value = '';
+          document.getElementById('admin-add-org').value = '';
+          renderAdminFacilitatorsTable();
+          renderAuditLogTable();
+          showGlobalToast(`Fasilitator ${name} berhasil ditambahkan!`);
+        });
+
+        window.addEventListener('resize', () => {
+          if (gameRenderer && gameCamera) {
+            gameRenderer.setSize(window.innerWidth, window.innerHeight, false);
+            gameCamera.aspect = window.innerWidth / window.innerHeight;
+            gameCamera.updateProjectionMatrix();
+          }
+        });
+      }
+
+      // ===================================================================
+      // 10. INISIALISASI SAAT HALAMAN SIAP
+      // ===================================================================
+      window.onload = function () {
+        getFacilitators();
+        getSessionsMap();
+        initBokehBackground();
+        initShowcase3D();
+        bindAllEvents();
+        updateLedCounters();
+        gameLoop();
+      };
+    })();
+  </script>
+</body>
+</html>
