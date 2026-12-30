@@ -64,6 +64,20 @@
     ::-webkit-scrollbar-track { background: #0f172a; }
     ::-webkit-scrollbar-thumb { background: #334155; border-radius: 99px; }
     ::-webkit-scrollbar-thumb:hover { background: #475569; }
+    .showroom-stage {
+      background: radial-gradient(circle at 50% 45%, #2b4162 0%, #17253d 54%, #0c1424 100%);
+      box-shadow: inset 0 0 55px rgba(56, 189, 248, 0.16), inset 0 -30px 45px rgba(2, 6, 23, 0.7);
+    }
+    @keyframes eqBar {
+      0%, 100% { transform: scaleY(0.35); }
+      50% { transform: scaleY(1); }
+    }
+    .eq-bar {
+      width: 3px; height: 12px; border-radius: 2px; background: #34d399;
+      transform-origin: bottom; animation: eqBar 0.55s ease-in-out infinite;
+    }
+    .eq-bar:nth-child(2) { animation-delay: 0.15s; background: #facc15; }
+    .eq-bar:nth-child(3) { animation-delay: 0.3s; background: #38bdf8; }
   </style>
 </head>
 <body>
@@ -203,33 +217,56 @@
         </div>
       </div>
 
-      <!-- RIGHT PANEL: 3D MOTOR GARAGE SHOWROOM -->
-      <div class="lg:col-span-6 flex flex-col justify-between bg-slate-900/65 border border-slate-700/70 rounded-2xl p-4 relative overflow-hidden min-h-[380px]">
-        <div class="flex items-center justify-between z-10">
-          <span class="px-2.5 py-1 rounded-full bg-amber-400 text-slate-950 text-[10px] font-black uppercase tracking-wider">Garasi 3D Realistis</span>
-          <span id="garageCityLabel" class="text-xs font-bold text-slate-300 bg-slate-950/70 px-3 py-1 rounded-full border border-slate-700">Rute: Makassar — Pettarani (2.4 km)</span>
+      <!-- RIGHT PANEL: 3D MOTOR GARAGE SHOWROOM (DEDICATED BRIGHT STUDIO CANVAS) -->
+      <div class="lg:col-span-6 flex flex-col justify-between bg-slate-900/90 border-2 border-slate-600/80 rounded-2xl p-3.5 sm:p-4 relative overflow-hidden min-h-[440px] shadow-2xl">
+        <div class="flex flex-wrap items-center justify-between gap-2 z-10 mb-2">
+          <div class="flex items-center gap-2">
+            <span class="px-2.5 py-1 rounded-full bg-amber-400 text-slate-950 text-[10px] font-black uppercase tracking-wider shadow">✨ Garasi 3D Realistis</span>
+            <button id="btnUnlockMusic" onclick="unlockAndStartAudio()" class="px-2.5 py-1 rounded-full bg-emerald-500/20 hover:bg-emerald-500/35 border border-emerald-400/70 text-emerald-200 text-[10px] font-extrabold flex items-center gap-1.5 transition cursor-pointer">
+              <span id="lobbyEq" class="hidden inline-flex items-end gap-0.5 h-3"><span class="eq-bar"></span><span class="eq-bar"></span><span class="eq-bar"></span></span>
+              <span id="unlockMusicText">🎵 Putar Musik Semangat</span>
+            </button>
+          </div>
+          <span id="garageCityLabel" class="text-[11px] font-bold text-slate-200 bg-slate-950/80 px-3 py-1 rounded-full border border-slate-600">Rute: Makassar — Pettarani (2.4 km)</span>
         </div>
 
-        <div id="garageViewport" class="relative flex-1 min-h-[200px] flex items-center justify-between my-2">
-          <button onclick="cycleMotor(-1)" class="z-10 w-10 h-10 rounded-full bg-slate-950/80 hover:bg-emerald-700 border border-slate-600 text-white text-xl font-black flex items-center justify-center transition">‹</button>
-          <div class="flex-1 h-full" id="garageCanvasHolder"></div>
-          <button onclick="cycleMotor(1)" class="z-10 w-10 h-10 rounded-full bg-slate-950/80 hover:bg-emerald-700 border border-slate-600 text-white text-xl font-black flex items-center justify-center transition">›</button>
+        <!-- Dedicated Illuminated 3D Showroom Viewport -->
+        <div id="garageViewport" class="showroom-stage relative flex-1 min-h-[235px] sm:min-h-[265px] rounded-2xl border-2 border-sky-400/35 overflow-hidden flex items-center justify-between my-1 cursor-grab active:cursor-grabbing">
+          <canvas id="garageCanvas" class="absolute inset-0 w-full h-full block"></canvas>
+          <button onclick="cycleMotor(-1)" class="relative z-10 ml-2.5 w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-slate-950/80 hover:bg-emerald-500 hover:text-slate-950 border-2 border-white/50 text-white text-2xl font-black flex items-center justify-center shadow-xl transition" title="Motor Sebelumnya">‹</button>
+          <div class="pointer-events-none relative z-10 self-end mb-2 px-2.5 py-0.5 rounded-full bg-slate-950/70 border border-white/20 text-[10px] font-bold text-sky-200 tracking-wide">
+            ↻ Geser untuk putar 360°
+          </div>
+          <button onclick="cycleMotor(1)" class="relative z-10 mr-2.5 w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-slate-950/80 hover:bg-emerald-500 hover:text-slate-950 border-2 border-white/50 text-white text-2xl font-black flex items-center justify-center shadow-xl transition" title="Motor Berikutnya">›</button>
+        </div>
+
+        <!-- Quick 3-Motor Selector Pills -->
+        <div id="motorQuickPills" class="grid grid-cols-3 gap-1.5 my-2 z-10">
+          <button data-midx="0" onclick="selectMotorIndex(0)" class="motor-pill px-2 py-1.5 rounded-xl text-[11px] font-extrabold border-2 transition flex items-center justify-center gap-1.5">
+            <span class="w-2.5 h-2.5 rounded-full bg-red-500 ring-2 ring-white/70 shrink-0"></span><span class="truncate">Supra 125</span>
+          </button>
+          <button data-midx="1" onclick="selectMotorIndex(1)" class="motor-pill px-2 py-1.5 rounded-xl text-[11px] font-extrabold border-2 transition flex items-center justify-center gap-1.5">
+            <span class="w-2.5 h-2.5 rounded-full bg-blue-500 ring-2 ring-white/70 shrink-0"></span><span class="truncate">Vario 160</span>
+          </button>
+          <button data-midx="2" onclick="selectMotorIndex(2)" class="motor-pill px-2 py-1.5 rounded-xl text-[11px] font-extrabold border-2 transition flex items-center justify-center gap-1.5">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 ring-2 ring-white/70 shrink-0"></span><span class="truncate">CB 150R</span>
+          </button>
         </div>
 
         <!-- Motor Info & Stats -->
-        <div class="z-10 bg-slate-950/85 border border-slate-800 rounded-xl p-3.5">
+        <div class="z-10 bg-slate-950/90 border border-slate-700 rounded-xl p-3.5">
           <div class="flex items-baseline justify-between gap-2 mb-2">
             <div>
               <h2 id="motorName" class="text-xl font-black text-white leading-tight">Supra Integritas 125</h2>
-              <p id="motorDesc" class="text-xs text-slate-400">Motor bebek legenda. Irit, bandel, tak tergoda jalur pintas.</p>
+              <p id="motorDesc" class="text-xs text-slate-300">Motor bebek legenda. Irit, bandel, tak tergoda jalur pintas.</p>
             </div>
-            <span id="motorBadge" class="text-[10px] font-extrabold px-2 py-0.5 rounded bg-emerald-900/80 text-emerald-300 border border-emerald-700">BEBEK 125cc</span>
+            <span id="motorBadge" class="text-[10px] font-extrabold px-2 py-0.5 rounded bg-emerald-900/90 text-emerald-200 border border-emerald-500/70">BEBEK 125cc</span>
           </div>
 
           <div class="grid grid-cols-2 gap-x-4 gap-y-2 text-xs mb-3" id="motorStatsBox"></div>
 
           <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-800">
-            <span class="text-xs font-bold text-slate-400">Kamera</span>
+            <span class="text-xs font-bold text-slate-300">Kamera</span>
             <div class="grid grid-cols-2 gap-1 bg-slate-900 p-1 rounded-xl border border-slate-700 flex-1 max-w-xs">
               <button id="camThirdBtn" onclick="setCameraMode('third')" class="py-1.5 rounded-lg text-xs font-extrabold transition bg-white text-slate-950">Dari belakang</button>
               <button id="camFirstBtn" onclick="setCameraMode('first')" class="py-1.5 rounded-lg text-xs font-extrabold transition text-slate-300 hover:text-white">First person</button>
@@ -285,6 +322,7 @@
             <div class="text-[9px] font-bold text-slate-400">BALIHO</div>
             <div id="hudBalihoMobile" class="font-mono-led text-xs font-black text-amber-300">0/10</div>
           </div>
+          <button id="hudAudioBtn" onclick="toggleAudio()" class="px-2.5 py-2 rounded-xl bg-slate-950/80 hover:bg-slate-800 border border-slate-700 text-xs font-bold text-slate-200 shadow-lg" title="Musik &amp; Suara (M)">🔊</button>
           <button onclick="toggleInGameCamera()" class="px-2.5 py-2 rounded-xl bg-slate-950/80 hover:bg-slate-800 border border-slate-700 text-xs font-bold text-slate-200 shadow-lg" title="Ganti Kamera (C)">🎥</button>
           <button onclick="pauseGame(true)" class="px-3 py-2 rounded-xl bg-slate-950/80 hover:bg-slate-800 border border-slate-700 text-xs font-extrabold text-white shadow-lg">⏸ Minggir</button>
         </div>
@@ -764,8 +802,8 @@
 // ============================================================================
 
 // TEMPEL URL WEB APP GAS ANDA DI SINI SEBELUM UNGGAH KE GITHUB PAGES:
-// Contoh: const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbxxxx.../exec';
-const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbx6pBbbwf93JmhqrFpR6aXgbfooALpMgl2GZ6DuAqM1-S4wOVqEztPgiPHR356dAXIBEw/exec';
+// Contoh: const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbx6pBbbwf93JmhqrFpR6aXgbfooALpMgl2GZ6DuAqM1-S4wOVqEztPgiPHR356dAXIBEw/exec';
+const DEFAULT_GAS_URL = '';
 
 const SUPER_ADMIN_EMAIL = 'ekolumajangpaksi@gmail.com';
 const ROUTE_LENGTH = 2400; // meter (10 baliho tiap ~215m)
@@ -1241,21 +1279,21 @@ const MOTORS = [
   {
     id: 'supra', name: 'Supra Integritas 125', badge: 'BEBEK 125cc',
     desc: 'Motor bebek legenda. Irit, bandel, tak tergoda jalan pintas.',
-    primary: 0xdc2626, secondary: 0x1e293b, accent: 0xf8fafc, style: 'bebek',
+    primary: 0xef4444, secondary: 0x334155, accent: 0xffffff, rim: 0xe2e8f0, glow: 0xf87171, style: 'bebek',
     maxSpeed: 88, accel: 34, steer: 1.05,
     stats: { Fokus: 8, 'Rem Nurani': 9, Kelincahan: 8, 'Tahan Godaan': 9 }
   },
   {
     id: 'vario', name: 'Vario Amanah 160', badge: 'SKUTIK 160cc',
     desc: 'Skutik modern nan lincah. Halus bermanuver di tengah kemacetan.',
-    primary: 0x1d4ed8, secondary: 0x0f172a, accent: 0x38bdf8, style: 'skutik',
+    primary: 0x2563eb, secondary: 0x1e293b, accent: 0x38bdf8, rim: 0xf1f5f9, glow: 0x60a5fa, style: 'skutik',
     maxSpeed: 94, accel: 38, steer: 1.2,
     stats: { Fokus: 9, 'Rem Nurani': 8, Kelincahan: 10, 'Tahan Godaan': 8 }
   },
   {
     id: 'cb150', name: 'CB Jujur 150R', badge: 'NAKED SPORT',
     desc: 'Rangka kokoh dan mantap. Tegak melaju menghadapi dilema besar.',
-    primary: 0x059669, secondary: 0x111827, accent: 0xfbbf24, style: 'sport',
+    primary: 0x10b981, secondary: 0x1e293b, accent: 0xfacc15, rim: 0xfde047, glow: 0x34d399, style: 'sport',
     maxSpeed: 102, accel: 42, steer: 0.95,
     stats: { Fokus: 10, 'Rem Nurani': 8, Kelincahan: 8, 'Tahan Godaan': 10 }
   }
@@ -1461,45 +1499,510 @@ function demoApiRouter(action, p) {
 }
 
 // ============================================================================
-// 4. WEB AUDIO ENGINE (KLAKSON, BENAR/SALAH, PENALTI)
+// 4. WEB AUDIO ENGINE — LOBBY ANTHEM (126 BPM) + ADRENALINE RACING OST (152 BPM) + ENGINE SYNTH
 // ============================================================================
 
 let audioCtx = null;
-function ensureAudio() {
-  if (!appState.audioEnabled) return null;
-  if (!audioCtx) {
-    const AC = window.AudioContext || window.webkitAudioContext;
-    if (AC) audioCtx = new AC();
+
+const AudioEngine = {
+  initialized: false,
+  masterGain: null,
+  bgmGain: null,
+  bgmFilter: null,
+  sfxGain: null,
+  engineGain: null,
+  engineOsc1: null,
+  engineOsc2: null,
+  engineFilter: null,
+  noiseBuffer: null,
+  mode: 'none', // 'none' | 'lobby' | 'race'
+  ducked: false,
+  step: 0,
+  nextNoteTime: 0,
+  timerId: null,
+  speedRatio: 0,
+
+  init() {
+    if (!appState.audioEnabled) return null;
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      audioCtx = new AC();
+    }
+    if (audioCtx.state === 'suspended') {
+      audioCtx.resume().catch(() => {});
+    }
+    if (!this.initialized && audioCtx) {
+      // Master compressor for punchy, clean, distortion-free mix
+      const comp = audioCtx.createDynamicsCompressor();
+      comp.threshold.value = -16;
+      comp.knee.value = 18;
+      comp.ratio.value = 6;
+      comp.attack.value = 0.004;
+      comp.release.value = 0.16;
+
+      this.masterGain = audioCtx.createGain();
+      this.masterGain.gain.value = 0.85;
+      this.masterGain.connect(comp);
+      comp.connect(audioCtx.destination);
+
+      // BGM bus with dynamic lowpass filter (opens with speed, muffles when ducked)
+      this.bgmFilter = audioCtx.createBiquadFilter();
+      this.bgmFilter.type = 'lowpass';
+      this.bgmFilter.frequency.value = 5200;
+      this.bgmFilter.Q.value = 0.9;
+
+      this.bgmGain = audioCtx.createGain();
+      this.bgmGain.gain.value = 0.44;
+      this.bgmGain.connect(this.bgmFilter);
+      this.bgmFilter.connect(this.masterGain);
+
+      // SFX bus
+      this.sfxGain = audioCtx.createGain();
+      this.sfxGain.gain.value = 0.72;
+      this.sfxGain.connect(this.masterGain);
+
+      // Continuous Motorcycle Engine Synth (idle until race starts)
+      this.engineFilter = audioCtx.createBiquadFilter();
+      this.engineFilter.type = 'lowpass';
+      this.engineFilter.frequency.value = 340;
+      this.engineFilter.Q.value = 3.2;
+
+      this.engineGain = audioCtx.createGain();
+      this.engineGain.gain.value = 0.0001;
+
+      this.engineOsc1 = audioCtx.createOscillator();
+      this.engineOsc1.type = 'sawtooth';
+      this.engineOsc1.frequency.value = 58;
+
+      this.engineOsc2 = audioCtx.createOscillator();
+      this.engineOsc2.type = 'triangle';
+      this.engineOsc2.frequency.value = 116;
+
+      this.engineOsc1.connect(this.engineFilter);
+      this.engineOsc2.connect(this.engineFilter);
+      this.engineFilter.connect(this.engineGain);
+      this.engineGain.connect(this.masterGain);
+
+      this.engineOsc1.start();
+      this.engineOsc2.start();
+
+      // Pre-built white noise buffer for snare, hi-hat & tire screech
+      const bufSize = audioCtx.sampleRate * 1.0;
+      const buf = audioCtx.createBuffer(1, bufSize, audioCtx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < bufSize; i++) data[i] = Math.random() * 2 - 1;
+      this.noiseBuffer = buf;
+
+      this.initialized = true;
+    }
+    this.syncAudioUi();
+    return audioCtx;
+  },
+
+  midiToFreq(m) {
+    return 440 * Math.pow(2, (m - 69) / 12);
+  },
+
+  startTrack(mode) {
+    if (!appState.audioEnabled) {
+      this.mode = mode;
+      return;
+    }
+    const ctx = this.init();
+    if (!ctx) return;
+    if (this.mode === mode && this.timerId) {
+      this.setDucked(false);
+      this.syncAudioUi();
+      return;
+    }
+    this.stopScheduler();
+    this.mode = mode;
+    this.step = 0;
+    this.ducked = false;
+    this.nextNoteTime = ctx.currentTime + 0.06;
+
+    // Set baseline mix per mode
+    const now = ctx.currentTime;
+    this.bgmGain.gain.cancelScheduledValues(now);
+    this.bgmGain.gain.setTargetAtTime(mode === 'race' ? 0.50 : 0.42, now, 0.08);
+    this.bgmFilter.frequency.cancelScheduledValues(now);
+    this.bgmFilter.frequency.setTargetAtTime(mode === 'race' ? 4800 : 6200, now, 0.1);
+
+    if (mode !== 'race') {
+      this.setEngineSound(0, false, false);
+    }
+
+    this.timerId = setInterval(() => this.scheduler(), 25);
+    this.syncAudioUi();
+  },
+
+  stopScheduler() {
+    if (this.timerId) {
+      clearInterval(this.timerId);
+      this.timerId = null;
+    }
+  },
+
+  stopAll() {
+    this.stopScheduler();
+    if (audioCtx && this.initialized) {
+      const now = audioCtx.currentTime;
+      this.bgmGain.gain.setTargetAtTime(0.0001, now, 0.05);
+      this.engineGain.gain.setTargetAtTime(0.0001, now, 0.05);
+    }
+    this.syncAudioUi();
+  },
+
+  setDucked(isDucked) {
+    this.ducked = isDucked;
+    if (!audioCtx || !this.initialized || !appState.audioEnabled) return;
+    const now = audioCtx.currentTime;
+    if (isDucked) {
+      this.bgmGain.gain.setTargetAtTime(0.11, now, 0.12);
+      this.bgmFilter.frequency.setTargetAtTime(900, now, 0.12);
+      this.engineGain.gain.setTargetAtTime(0.0001, now, 0.08);
+    } else {
+      this.bgmGain.gain.setTargetAtTime(this.mode === 'race' ? 0.50 : 0.42, now, 0.12);
+      this.bgmFilter.frequency.setTargetAtTime(this.mode === 'race' ? 4200 + this.speedRatio * 3400 : 6200, now, 0.15);
+    }
+  },
+
+  // Dynamic 4-gear motorcycle engine synthesizer driven by speed (m/s)
+  setEngineSound(speedMs, isBraking, active) {
+    if (!audioCtx || !this.initialized) return;
+    const now = audioCtx.currentTime;
+    if (!appState.audioEnabled || !active || this.ducked) {
+      this.engineGain.gain.setTargetAtTime(0.0001, now, 0.07);
+      return;
+    }
+    const kmh = Math.max(0, speedMs * 3.6);
+    const ratio = Math.min(1, kmh / 100);
+    this.speedRatio = ratio;
+
+    // Simulate 4-gear RPM curve for thrilling realism
+    const gearSpan = 26;
+    const gear = Math.min(3, Math.floor(kmh / gearSpan));
+    const inGear = (kmh - gear * gearSpan) / gearSpan;
+    const baseHz = 56 + gear * 16 + inGear * 52 - (isBraking ? 14 : 0);
+    const clampedHz = Math.max(46, Math.min(185, baseHz));
+
+    this.engineOsc1.frequency.setTargetAtTime(clampedHz, now, 0.06);
+    this.engineOsc2.frequency.setTargetAtTime(clampedHz * 2.01, now, 0.06);
+    this.engineFilter.frequency.setTargetAtTime(280 + ratio * 620, now, 0.08);
+    this.engineGain.gain.setTargetAtTime(0.055 + ratio * 0.055, now, 0.08);
+
+    // Speed-reactive adrenaline filter on racing music!
+    if (this.mode === 'race' && !this.ducked) {
+      this.bgmFilter.frequency.setTargetAtTime(3400 + ratio * 4200, now, 0.18);
+    }
+  },
+
+  scheduler() {
+    if (!audioCtx || !appState.audioEnabled || audioCtx.state !== 'running') return;
+    const bpm = this.mode === 'race' ? 152 : 126;
+    const stepDur = 60 / bpm / 4; // 16th-note duration
+    while (this.nextNoteTime < audioCtx.currentTime + 0.12) {
+      if (this.mode === 'lobby') {
+        this.scheduleLobbyStep(this.step, this.nextNoteTime, stepDur);
+      } else if (this.mode === 'race') {
+        this.scheduleRaceStep(this.step, this.nextNoteTime, stepDur);
+      }
+      this.nextNoteTime += stepDur;
+      this.step = (this.step + 1) % 64;
+    }
+  },
+
+  // --- TRACK 1: UPBEAT HEROIC LOBBY ANTHEM (126 BPM, C MAJOR: C - G - Am - F) ---
+  scheduleLobbyStep(step, t, dur) {
+    const bar = Math.floor(step / 16); // 0..3
+    const beat16 = step % 16;
+
+    // 1. Punchy Four-on-the-Floor Kick + syncopated bounce
+    if (beat16 === 0 || beat16 === 4 || beat16 === 8 || beat16 === 12 || (bar === 3 && beat16 === 14)) {
+      this.playKick(t, 148, 46, 0.16, 0.52);
+    }
+    // 2. Crisp Clap/Snare on beats 2 & 4
+    if (beat16 === 4 || beat16 === 12) {
+      this.playSnare(t, 0.13, 0.28, 1800);
+    }
+    // 3. Sparkling Off-Beat Hi-Hat
+    if (beat16 % 2 === 0) {
+      const accent = (beat16 % 4 === 2);
+      this.playHat(t, accent ? 0.055 : 0.028, accent ? 0.14 : 0.06);
+    }
+
+    // 4. Bouncy Octave Synth Bass (C2, G1, A1, F1)
+    const bassRoots = [36, 43, 45, 41];
+    const bRoot = bassRoots[bar];
+    const bassPattern = [0, -1, 12, 0, -1, 0, 12, -1, 0, -1, 12, 0, 7, -1, 12, 7];
+    if (bassPattern[beat16] !== -1) {
+      const freq = this.midiToFreq(bRoot + bassPattern[beat16]);
+      this.playSynthNote(t, freq, dur * 1.4, 'sawtooth', 0.20, 950, 0.01);
+    }
+
+    // 5. Uplifting Brassy Anthem Chord Stabs
+    const chords = [
+      [60, 64, 67, 72], // C maj
+      [59, 62, 67, 71], // G maj
+      [57, 60, 64, 69], // A min
+      [57, 60, 65, 69]  // F maj
+    ];
+    if (beat16 === 0 || beat16 === 6 || beat16 === 10) {
+      const cNotes = chords[bar];
+      const cDur = beat16 === 0 ? dur * 4.5 : dur * 2.4;
+      cNotes.forEach(n => this.playSynthNote(t, this.midiToFreq(n), cDur, 'triangle', 0.075, 3200, 0.02));
+    }
+
+    // 6. Catchy Motivating Lead Melody Hook (64-step upbeat riff)
+    const leadMelody = [
+      // Bar 0 (C)
+      72, -1, 76, -1, 79, -1, 76, 79, 84, -1, 79, -1, 76, -1, 74, -1,
+      // Bar 1 (G)
+      74, -1, 79, -1, 83, -1, 79, 83, 86, -1, 83, -1, 79, -1, 76, -1,
+      // Bar 2 (Am)
+      76, -1, 81, -1, 84, -1, 81, 79, 76, -1, 72, -1, 76, -1, 79, -1,
+      // Bar 3 (F -> G lift)
+      77, -1, 81, -1, 84, -1, 86, -1, 84, -1, 83, -1, 79, -1, 74, 79
+    ];
+    const note = leadMelody[step];
+    if (note > 0) {
+      this.playSynthNote(t, this.midiToFreq(note), dur * 1.85, 'square', 0.095, 3600, 0.008);
+    }
+  },
+
+  // --- TRACK 2: HIGH-ADRENALINE RACING OST (152 BPM, D MINOR: Dm - Bb - C - A7) ---
+  scheduleRaceStep(step, t, dur) {
+    const bar = Math.floor(step / 16);
+    const beat16 = step % 16;
+
+    // 1. Aggressive Driving Double-Kick Pattern
+    if (beat16 === 0 || beat16 === 4 || beat16 === 8 || beat16 === 10 || beat16 === 12 || (bar % 2 === 1 && beat16 === 14)) {
+      this.playKick(t, 165, 42, 0.14, 0.62);
+    }
+    // 2. Hard-Hitting Snare + Adrenaline Fill at end of Bar 3
+    if (beat16 === 4 || beat16 === 12) {
+      this.playSnare(t, 0.14, 0.36, 2200);
+    } else if (bar === 3 && (beat16 === 13 || beat16 === 14 || beat16 === 15)) {
+      this.playSnare(t, 0.09, 0.26 + (beat16 - 12) * 0.05, 2500);
+    }
+    // 3. Relentless 16th-Note Hi-Hats (brighter at higher speed)
+    const hatVol = (beat16 % 4 === 2 ? 0.15 : 0.07) * (0.8 + this.speedRatio * 0.45);
+    this.playHat(t, beat16 % 4 === 2 ? 0.05 : 0.022, hatVol);
+
+    // 4. Rolling 16th-Note Pumping Synth Bass (Dm - Bb - C - A)
+    const bassRoots = [38, 34, 36, 33]; // D2, Bb1, C2, A1
+    const r = bassRoots[bar];
+    const rollingOffset = (beat16 % 4 === 2) ? 12 : (beat16 % 8 === 7 ? 7 : 0);
+    this.playSynthNote(t, this.midiToFreq(r + rollingOffset), dur * 0.88, 'sawtooth', 0.25, 1350 + this.speedRatio * 900, 0.005);
+
+    // 5. Urgent Power-Chord Stabs
+    const powerChords = [
+      [50, 57, 62], // D5
+      [46, 53, 58], // Bb5
+      [48, 55, 60], // C5
+      [45, 52, 57, 61] // A7
+    ];
+    if (beat16 === 0 || beat16 === 3 || beat16 === 6 || beat16 === 12) {
+      powerChords[bar].forEach(n => {
+        this.playSynthNote(t, this.midiToFreq(n), dur * 2.1, 'sawtooth', 0.085, 2600 + this.speedRatio * 1400, 0.008);
+      });
+    }
+
+    // 6. High-Octane Synth Lead Riff & Rapid Action Arpeggio
+    const raceLead = [
+      // Bar 0 (Dm)
+      74, 74, 77, -1, 81, -1, 77, 74, 79, -1, 77, 74, 72, -1, 74, -1,
+      // Bar 1 (Bb)
+      70, 70, 74, -1, 77, -1, 74, 70, 77, -1, 79, -1, 81, -1, 77, -1,
+      // Bar 2 (C)
+      72, 72, 76, -1, 79, -1, 76, 72, 84, -1, 81, -1, 79, -1, 76, -1,
+      // Bar 3 (A7 tension climb!)
+      73, -1, 76, -1, 79, -1, 81, -1, 85, 81, 79, 81, 85, 86, 88, 86
+    ];
+    const ln = raceLead[step];
+    if (ln > 0) {
+      this.playSynthNote(t, this.midiToFreq(ln), dur * 1.3, 'sawtooth', 0.115, 4600, 0.005);
+    }
+  },
+
+  playKick(t, startHz, endHz, dur, vol) {
+    const osc = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(startHz, t);
+    osc.frequency.exponentialRampToValueAtTime(endHz, t + dur * 0.65);
+    g.gain.setValueAtTime(vol, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    osc.connect(g); g.connect(this.bgmGain);
+    osc.start(t); osc.stop(t + dur + 0.01);
+  },
+
+  playSnare(t, dur, vol, hpFreq) {
+    if (!this.noiseBuffer) return;
+    const src = audioCtx.createBufferSource();
+    src.buffer = this.noiseBuffer;
+    const flt = audioCtx.createBiquadFilter();
+    flt.type = 'bandpass';
+    flt.frequency.value = hpFreq;
+    flt.Q.value = 0.8;
+    const g = audioCtx.createGain();
+    g.gain.setValueAtTime(vol, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    src.connect(flt); flt.connect(g); g.connect(this.bgmGain);
+    src.start(t); src.stop(t + dur + 0.01);
+
+    // Snare tonal punch
+    const osc = audioCtx.createOscillator();
+    const og = audioCtx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(210, t);
+    osc.frequency.exponentialRampToValueAtTime(110, t + 0.06);
+    og.gain.setValueAtTime(vol * 0.65, t);
+    og.gain.exponentialRampToValueAtTime(0.001, t + 0.07);
+    osc.connect(og); og.connect(this.bgmGain);
+    osc.start(t); osc.stop(t + 0.08);
+  },
+
+  playHat(t, dur, vol) {
+    if (!this.noiseBuffer) return;
+    const src = audioCtx.createBufferSource();
+    src.buffer = this.noiseBuffer;
+    const flt = audioCtx.createBiquadFilter();
+    flt.type = 'highpass';
+    flt.frequency.value = 7200;
+    const g = audioCtx.createGain();
+    g.gain.setValueAtTime(vol, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    src.connect(flt); flt.connect(g); g.connect(this.bgmGain);
+    src.start(t); src.stop(t + dur + 0.01);
+  },
+
+  playSynthNote(t, freq, dur, wave, vol, cutoff, attack) {
+    const osc = audioCtx.createOscillator();
+    const flt = audioCtx.createBiquadFilter();
+    const g = audioCtx.createGain();
+    osc.type = wave;
+    osc.frequency.setValueAtTime(freq, t);
+    flt.type = 'lowpass';
+    flt.frequency.setValueAtTime(cutoff, t);
+    flt.frequency.exponentialRampToValueAtTime(Math.max(250, cutoff * 0.35), t + dur);
+    g.gain.setValueAtTime(0.001, t);
+    g.gain.linearRampToValueAtTime(vol, t + (attack || 0.008));
+    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    osc.connect(flt); flt.connect(g); g.connect(this.bgmGain);
+    osc.start(t); osc.stop(t + dur + 0.02);
+  },
+
+  // Engine rev-up burst when clicking GAS!
+  playIgnitionRev() {
+    const ctx = this.init();
+    if (!ctx || !appState.audioEnabled) return;
+    const t = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const flt = ctx.createBiquadFilter();
+    const g = ctx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(55, t);
+    osc.frequency.exponentialRampToValueAtTime(195, t + 0.28);
+    osc.frequency.exponentialRampToValueAtTime(115, t + 0.52);
+    flt.type = 'lowpass';
+    flt.frequency.setValueAtTime(900, t);
+    g.gain.setValueAtTime(0.001, t);
+    g.gain.linearRampToValueAtTime(0.28, t + 0.06);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.58);
+    osc.connect(flt); flt.connect(g); g.connect(this.sfxGain);
+    osc.start(t); osc.stop(t + 0.6);
+  },
+
+  playVictoryFanfare() {
+    const ctx = this.init();
+    if (!ctx || !appState.audioEnabled) return;
+    const notes = [523.25, 659.25, 783.99, 1046.5, 987.77, 1046.5];
+    const times = [0, 0.11, 0.22, 0.34, 0.50, 0.64];
+    const durs  = [0.16, 0.16, 0.16, 0.22, 0.16, 0.55];
+    notes.forEach((f, i) => {
+      const t = ctx.currentTime + times[i];
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(f, t);
+      g.gain.setValueAtTime(0.22, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + durs[i]);
+      osc.connect(g); g.connect(this.sfxGain);
+      osc.start(t); osc.stop(t + durs[i] + 0.02);
+    });
+  },
+
+  syncAudioUi() {
+    const isPlayingNow = appState.audioEnabled && audioCtx && audioCtx.state === 'running' && this.timerId;
+    const icon = appState.audioEnabled ? '🔊' : '🔇';
+    const lbl = appState.audioEnabled ? 'Suara ON' : 'Suara OFF';
+    const elIcon = document.getElementById('audioIcon');
+    const elLbl = document.getElementById('audioLabel');
+    const elHud = document.getElementById('hudAudioBtn');
+    const elEq = document.getElementById('lobbyEq');
+    const elTxt = document.getElementById('unlockMusicText');
+    if (elIcon) elIcon.textContent = icon;
+    if (elLbl) elLbl.textContent = lbl;
+    if (elHud) elHud.textContent = icon;
+    if (elEq && elTxt) {
+      if (!appState.audioEnabled) {
+        elEq.classList.add('hidden');
+        elTxt.textContent = '🔇 Musik Dimatikan';
+      } else if (isPlayingNow) {
+        elEq.classList.remove('hidden');
+        elTxt.textContent = 'Musik Semangat Aktif';
+      } else {
+        elEq.classList.add('hidden');
+        elTxt.textContent = '🎵 Klik untuk Musik Semangat';
+      }
+    }
   }
-  if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
-  return audioCtx;
+};
+
+function ensureAudio() {
+  return AudioEngine.init();
 }
 
-function playTone(freq, dur = 0.14, type = 'sine', vol = 0.12) {
-  const ctx = ensureAudio();
-  if (!ctx) return;
+function unlockAndStartAudio() {
+  if (!appState.audioEnabled) {
+    toggleAudio();
+    return;
+  }
+  const ctx = AudioEngine.init();
+  if (ctx) {
+    ctx.resume().then(() => {
+      AudioEngine.startTrack(game.mode === 'playing' ? 'race' : 'lobby');
+    }).catch(() => {});
+  }
+}
+
+function playTone(freq, dur = 0.14, type = 'sine', vol = 0.14) {
+  const ctx = AudioEngine.init();
+  if (!ctx || !appState.audioEnabled) return;
   const osc = ctx.createOscillator();
   const gain = ctx.createGain();
   osc.type = type;
   osc.frequency.setValueAtTime(freq, ctx.currentTime);
   gain.gain.setValueAtTime(vol, ctx.currentTime);
   gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
-  osc.connect(gain); gain.connect(ctx.destination);
+  osc.connect(gain); gain.connect(AudioEngine.sfxGain || ctx.destination);
   osc.start(); osc.stop(ctx.currentTime + dur);
 }
 
 function triggerHorn() {
   if (!game.running || game.paused) return;
-  const ctx = ensureAudio();
-  if (ctx) {
-    [410, 515].forEach(f => {
+  const ctx = AudioEngine.init();
+  if (ctx && appState.audioEnabled) {
+    [420, 525].forEach(f => {
       const osc = ctx.createOscillator();
       const g = ctx.createGain();
       osc.type = 'sawtooth';
       osc.frequency.setValueAtTime(f, ctx.currentTime);
-      g.gain.setValueAtTime(0.08, ctx.currentTime);
+      g.gain.setValueAtTime(0.14, ctx.currentTime);
       g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.18);
-      osc.connect(g); g.connect(ctx.destination);
+      osc.connect(g); g.connect(AudioEngine.sfxGain || ctx.destination);
       osc.start(); osc.stop(ctx.currentTime + 0.18);
     });
   }
@@ -1508,8 +2011,14 @@ function triggerHorn() {
 
 function toggleAudio() {
   appState.audioEnabled = !appState.audioEnabled;
-  document.getElementById('audioIcon').textContent = appState.audioEnabled ? '🔊' : '🔇';
-  document.getElementById('audioLabel').textContent = appState.audioEnabled ? 'Suara ON' : 'Suara OFF';
+  if (appState.audioEnabled) {
+    AudioEngine.init();
+    AudioEngine.startTrack(game.mode === 'playing' ? 'race' : 'lobby');
+    if (game.mode === 'playing' && game.paused) AudioEngine.setDucked(true);
+  } else {
+    AudioEngine.stopAll();
+  }
+  AudioEngine.syncAudioUi();
 }
 
 // ============================================================================
@@ -1517,6 +2026,8 @@ function toggleAudio() {
 // ============================================================================
 
 let renderer, scene, camera, raycaster, sunLight;
+let garageRenderer, garageScene, garageCamera, garageShowcaseBike, garageRingOuter, garageKeyLight, garageRimLight;
+let garageDrag = { active: false, lastX: 0, rotY: Math.PI * 0.68, autoSpin: true };
 let garageGroup, worldGroup, playerRig, brakeLightMat, playerFrontWheel, playerRearWheel, playerRiderBody;
 let trafficVehicles = [];
 let billboardObjects = [];
@@ -1548,6 +2059,7 @@ const game = {
 };
 
 function initThree() {
+  // 1. Main Gameplay 3D Renderer (Full Screen)
   const canvas = document.getElementById('gameCanvas');
   renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -1555,7 +2067,7 @@ function initThree() {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.08;
+  renderer.toneMappingExposure = 1.12;
 
   scene = new THREE.Scene();
   scene.background = new THREE.Color(0x0d1726);
@@ -1564,10 +2076,10 @@ function initThree() {
   camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.15, 260);
   raycaster = new THREE.Raycaster();
 
-  const hemi = new THREE.HemisphereLight(0xdbeafe, 0x334155, 0.85);
+  const hemi = new THREE.HemisphereLight(0xe0f2fe, 0x334155, 0.95);
   scene.add(hemi);
 
-  sunLight = new THREE.DirectionalLight(0xfffbeb, 1.15);
+  sunLight = new THREE.DirectionalLight(0xfffbeb, 1.25);
   sunLight.position.set(28, 52, 24);
   sunLight.castShadow = true;
   sunLight.shadow.mapSize.set(1024, 1024);
@@ -1579,21 +2091,104 @@ function initThree() {
   sunLight.shadow.camera.bottom = -40;
   scene.add(sunLight);
 
-  garageGroup = new THREE.Group();
   worldGroup = new THREE.Group();
-  scene.add(garageGroup);
   scene.add(worldGroup);
 
+  // 2. Dedicated High-Clarity Bright Studio Renderer for Home Garage Showroom
+  const gCanvas = document.getElementById('garageCanvas');
+  garageRenderer = new THREE.WebGLRenderer({ canvas: gCanvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+  garageRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  garageRenderer.shadowMap.enabled = true;
+  garageRenderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  garageRenderer.toneMapping = THREE.ACESFilmicToneMapping;
+  garageRenderer.toneMappingExposure = 1.32;
+
+  garageScene = new THREE.Scene();
+  garageCamera = new THREE.PerspectiveCamera(36, 1.6, 0.1, 40);
+  garageCamera.position.set(0, 1.28, 3.65);
+  garageCamera.lookAt(0, 0.68, 0);
+
+  // Bright 5-Point Studio Lighting (crystal-clear motorcycle visibility!)
+  const gHemi = new THREE.HemisphereLight(0xffffff, 0x64748b, 1.65);
+  garageScene.add(gHemi);
+
+  garageKeyLight = new THREE.DirectionalLight(0xffffff, 2.1);
+  garageKeyLight.position.set(4.5, 6.8, 6.2);
+  garageKeyLight.castShadow = true;
+  garageKeyLight.shadow.mapSize.set(1024, 1024);
+  garageScene.add(garageKeyLight);
+
+  const gFillLeft = new THREE.PointLight(0xe0f2fe, 1.9, 18);
+  gFillLeft.position.set(-4.5, 2.8, 4.8);
+  garageScene.add(gFillLeft);
+
+  const gTopSoftbox = new THREE.PointLight(0xffffff, 1.6, 16);
+  gTopSoftbox.position.set(0, 5.2, 1.5);
+  garageScene.add(gTopSoftbox);
+
+  garageRimLight = new THREE.PointLight(0x34d399, 2.0, 14);
+  garageRimLight.position.set(-1.2, 3.0, -4.2);
+  garageScene.add(garageRimLight);
+
+  const gWarmRim = new THREE.PointLight(0xfef08a, 1.15, 14);
+  gWarmRim.position.set(3.8, 2.2, -3.2);
+  garageScene.add(gWarmRim);
+
+  garageGroup = new THREE.Group();
+  garageScene.add(garageGroup);
+
+  resizeGarageCanvas();
   buildGarageShowroom();
+  setupGarageDragRotate();
+
+  if (window.ResizeObserver) {
+    const ro = new ResizeObserver(() => resizeGarageCanvas());
+    const vp = document.getElementById('garageViewport');
+    if (vp) ro.observe(vp);
+  }
 
   window.addEventListener('resize', () => {
     camera.aspect = window.innerWidth / window.innerHeight;
     camera.updateProjectionMatrix();
     renderer.setSize(window.innerWidth, window.innerHeight);
+    resizeGarageCanvas();
   });
 
   canvas.addEventListener('pointerdown', onCanvasPointerDown);
   animateThree();
+}
+
+function resizeGarageCanvas() {
+  const vp = document.getElementById('garageViewport');
+  if (!vp || !garageRenderer || !garageCamera) return;
+  const w = Math.max(260, vp.clientWidth);
+  const h = Math.max(220, vp.clientHeight);
+  garageCamera.aspect = w / h;
+  garageCamera.updateProjectionMatrix();
+  garageRenderer.setSize(w, h, false);
+}
+
+function setupGarageDragRotate() {
+  const vp = document.getElementById('garageViewport');
+  if (!vp) return;
+  vp.addEventListener('pointerdown', e => {
+    if (e.target.closest('button')) return;
+    garageDrag.active = true;
+    garageDrag.autoSpin = false;
+    garageDrag.lastX = e.clientX;
+  });
+  window.addEventListener('pointermove', e => {
+    if (!garageDrag.active) return;
+    const dx = e.clientX - garageDrag.lastX;
+    garageDrag.lastX = e.clientX;
+    garageDrag.rotY += dx * 0.012;
+  });
+  window.addEventListener('pointerup', () => {
+    if (garageDrag.active) {
+      garageDrag.active = false;
+      setTimeout(() => { if (!garageDrag.active) garageDrag.autoSpin = true; }, 1600);
+    }
+  });
 }
 
 function makeAsphaltTexture() {
@@ -1782,23 +2377,39 @@ function wrapCanvasText(ctx, text, x, y, maxW, lineH) {
 
 function buildRealisticMotorcycle(motorCfg, includeRider = true) {
   const g = new THREE.Group();
-  const matPrimary = new THREE.MeshStandardMaterial({ color: motorCfg.primary, roughness: 0.28, metalness: 0.45 });
-  const matDark = new THREE.MeshStandardMaterial({ color: motorCfg.secondary, roughness: 0.65, metalness: 0.25 });
-  const matChrome = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.2, metalness: 0.85 });
-  const matTire = new THREE.MeshStandardMaterial({ color: 0x111317, roughness: 0.9 });
-  const matRim = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.35, metalness: 0.7 });
-  const matAccent = new THREE.MeshStandardMaterial({ color: motorCfg.accent, roughness: 0.35, metalness: 0.4 });
+  const matPrimary = new THREE.MeshStandardMaterial({
+    color: motorCfg.primary, emissive: motorCfg.primary, emissiveIntensity: 0.14,
+    roughness: 0.22, metalness: 0.38
+  });
+  const matDark = new THREE.MeshStandardMaterial({ color: motorCfg.secondary, roughness: 0.52, metalness: 0.32 });
+  const matChrome = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.16, metalness: 0.88 });
+  const matTire = new THREE.MeshStandardMaterial({ color: 0x181c24, roughness: 0.85 });
+  const matRim = new THREE.MeshStandardMaterial({ color: motorCfg.rim || 0xe2e8f0, roughness: 0.24, metalness: 0.78 });
+  const matAccent = new THREE.MeshStandardMaterial({
+    color: motorCfg.accent, emissive: motorCfg.accent, emissiveIntensity: 0.12,
+    roughness: 0.28, metalness: 0.35
+  });
 
   function createWheel(radius, width) {
     const wg = new THREE.Group();
-    const tire = new THREE.Mesh(new THREE.TorusGeometry(radius - 0.08, 0.085, 12, 24), matTire);
+    const tire = new THREE.Mesh(new THREE.TorusGeometry(radius - 0.08, 0.085, 14, 28), matTire);
     tire.rotation.y = Math.PI / 2;
     tire.castShadow = true;
     wg.add(tire);
-    const rim = new THREE.Mesh(new THREE.CylinderGeometry(radius - 0.11, radius - 0.11, width * 0.7, 16), matRim);
-    rim.rotation.z = Math.PI / 2;
-    wg.add(rim);
-    const disc = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.48, radius * 0.48, 0.02, 14), matChrome);
+    // Bright outer alloy rim ring
+    const rimRing = new THREE.Mesh(new THREE.TorusGeometry(radius - 0.135, 0.024, 10, 24), matRim);
+    rimRing.rotation.y = Math.PI / 2;
+    wg.add(rimRing);
+    // 5-Spoke Alloy Star
+    for (let s = 0; s < 5; s++) {
+      const sp = new THREE.Mesh(new THREE.BoxGeometry(width * 0.42, radius * 1.15, 0.032), matRim);
+      sp.rotation.x = (s * Math.PI) / 5;
+      wg.add(sp);
+    }
+    const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, width * 0.85, 12), matChrome);
+    hub.rotation.z = Math.PI / 2;
+    wg.add(hub);
+    const disc = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.48, radius * 0.48, 0.018, 16), matChrome);
     disc.rotation.z = Math.PI / 2;
     disc.position.x = width * 0.42;
     wg.add(disc);
@@ -2171,28 +2782,72 @@ function buildTrafficVehicle(type, cityPrefix) {
 }
 
 function buildGarageShowroom() {
+  if (!garageGroup) return;
   garageGroup.clear();
-  const floor = new THREE.Mesh(
-    new THREE.CircleGeometry(4.5, 48),
-    new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.25, metalness: 0.6 })
-  );
-  floor.rotation.x = -Math.PI / 2;
-  floor.receiveShadow = true;
-  garageGroup.add(floor);
+  const motorCfg = MOTORS[appState.selectedMotorIdx];
 
-  const ring = new THREE.Mesh(
-    new THREE.RingGeometry(2.1, 2.25, 48),
-    new THREE.MeshBasicMaterial({ color: 0x10b981, side: THREE.DoubleSide })
+  // Bright Metallic Showroom Turntable Podium
+  const podium = new THREE.Mesh(
+    new THREE.CylinderGeometry(1.78, 1.92, 0.14, 48),
+    new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.26, metalness: 0.65 })
   );
-  ring.rotation.x = -Math.PI / 2;
-  ring.position.y = 0.02;
-  garageGroup.add(ring);
+  podium.position.y = -0.07;
+  podium.receiveShadow = true;
+  garageGroup.add(podium);
 
-  const motorData = buildRealisticMotorcycle(MOTORS[appState.selectedMotorIdx], false);
-  motorData.group.name = 'showcaseBike';
-  motorData.group.scale.set(1.25, 1.25, 1.25);
-  motorData.group.rotation.y = Math.PI * 0.72;
-  garageGroup.add(motorData.group);
+  // Glossy Top Plate
+  const topDisc = new THREE.Mesh(
+    new THREE.CircleGeometry(1.66, 48),
+    new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.18, metalness: 0.55 })
+  );
+  topDisc.rotation.x = -Math.PI / 2;
+  topDisc.position.y = 0.005;
+  topDisc.receiveShadow = true;
+  garageGroup.add(topDisc);
+
+  // Glowing Hero Accent Ring matching chosen motorcycle color
+  garageRingOuter = new THREE.Mesh(
+    new THREE.RingGeometry(1.66, 1.77, 64),
+    new THREE.MeshBasicMaterial({ color: motorCfg.glow || 0x34d399, side: THREE.DoubleSide })
+  );
+  garageRingOuter.rotation.x = -Math.PI / 2;
+  garageRingOuter.position.y = 0.012;
+  garageGroup.add(garageRingOuter);
+
+  const innerRing = new THREE.Mesh(
+    new THREE.RingGeometry(1.12, 1.16, 48),
+    new THREE.MeshBasicMaterial({ color: 0xf8fafc, transparent: true, opacity: 0.65, side: THREE.DoubleSide })
+  );
+  innerRing.rotation.x = -Math.PI / 2;
+  innerRing.position.y = 0.012;
+  garageGroup.add(innerRing);
+
+  // Update rim spotlight color to complement selected bike
+  if (garageRimLight) garageRimLight.color.setHex(motorCfg.glow || 0x34d399);
+
+  // Build crisp, prominently scaled Showcase Motorcycle
+  const motorData = buildRealisticMotorcycle(motorCfg, false);
+  garageShowcaseBike = motorData.group;
+  garageShowcaseBike.name = 'showcaseBike';
+  garageShowcaseBike.scale.set(1.22, 1.22, 1.22);
+  garageShowcaseBike.rotation.y = garageDrag.rotY;
+  garageGroup.add(garageShowcaseBike);
+
+  // Highlight active motor quick-pill
+  document.querySelectorAll('.motor-pill').forEach(btn => {
+    const active = parseInt(btn.dataset.midx, 10) === appState.selectedMotorIdx;
+    btn.className = 'motor-pill px-2 py-1.5 rounded-xl text-[11px] font-extrabold border-2 transition flex items-center justify-center gap-1.5 ' +
+      (active
+        ? 'bg-emerald-500/25 border-emerald-400 text-white shadow-[0_0_12px_rgba(52,211,153,0.35)]'
+        : 'bg-slate-950/75 border-slate-700 text-slate-300 hover:border-slate-500 hover:text-white');
+  });
+}
+
+function selectMotorIndex(idx) {
+  appState.selectedMotorIdx = (idx + MOTORS.length) % MOTORS.length;
+  renderMotorInfo();
+  buildGarageShowroom();
+  playTone(540 + appState.selectedMotorIdx * 90, 0.09, 'triangle', 0.12);
 }
 
 function buildGameWorld() {
@@ -2384,27 +3039,32 @@ function animateThree() {
   lastFrameTs = now;
 
   if (game.mode === 'garage') {
-    garageGroup.visible = true;
-    worldGroup.visible = false;
-    scene.background = new THREE.Color(0x0b1320);
-    scene.fog = new THREE.Fog(0x0b1320, 10, 30);
-
-    const bike = garageGroup.getObjectByName('showcaseBike');
-    if (bike) bike.rotation.y += dt * 0.42;
-
-    const isWide = window.innerWidth >= 1024;
-    camera.position.set(isWide ? -1.45 : 0, 1.85, 4.1);
-    camera.lookAt(isWide ? -1.15 : 0, 0.85, 0);
+    if (garageShowcaseBike) {
+      if (garageDrag.autoSpin && !garageDrag.active) {
+        garageDrag.rotY += dt * 0.52;
+      }
+      garageShowcaseBike.rotation.y = garageDrag.rotY;
+      // Subtle showcase breathing hover of spotlight ring
+      if (garageRingOuter) {
+        const pulse = 1 + Math.sin(now * 0.004) * 0.015;
+        garageRingOuter.scale.set(pulse, pulse, 1);
+      }
+    }
+    if (garageRenderer && garageScene && garageCamera) {
+      garageRenderer.render(garageScene, garageCamera);
+    }
   } else if (game.mode === 'playing') {
-    garageGroup.visible = false;
     worldGroup.visible = true;
     if (game.running && !game.paused) {
       updateGameplay(dt);
+    } else {
+      AudioEngine.setEngineSound(0, false, false);
     }
     updateCamera(dt);
+    renderer.render(scene, camera);
+  } else {
+    renderer.render(scene, camera);
   }
-
-  renderer.render(scene, camera);
 }
 
 function updateGameplay(dt) {
@@ -2431,6 +3091,7 @@ function updateGameplay(dt) {
   if (brakeLightMat) {
     brakeLightMat.emissiveIntensity = gas < 0 ? 3.2 : 0.7;
   }
+  AudioEngine.setEngineSound(game.speed, gas < 0, true);
 
   const lateralSpeed = (7.2 * motor.steer * appState.sensitivity) * (0.35 + 0.65 * (game.speed / maxMs));
   game.x += steerInput * lateralSpeed * dt;
@@ -2568,6 +3229,7 @@ function openNearbyBaliho() {
 function openBalihoQuiz(bObj) {
   game.paused = true;
   game.activeQuizBaliho = bObj;
+  AudioEngine.setDucked(true);
   const b = bObj.baliho;
 
   const isKasus = b.jenis === 'Kasus Inkracht';
@@ -2673,6 +3335,7 @@ function closeBalihoAndResume() {
   closeModal('balihoModal');
   game.activeQuizBaliho = null;
   game.paused = false;
+  AudioEngine.setDucked(false);
   document.getElementById('btnClickBaliho').classList.add('hidden');
 }
 
@@ -2781,6 +3444,8 @@ function showHomeError(msg) {
 
 function startGamePlay() {
   ensureAudio();
+  AudioEngine.playIgnitionRev();
+  AudioEngine.startTrack('race');
   document.getElementById('homeScreen').classList.add('hidden');
   document.getElementById('gameHud').classList.remove('hidden');
   document.getElementById('toastStack').innerHTML = '';
@@ -2850,9 +3515,8 @@ async function finishJourney() {
   });
 
   openModal('finishModal');
-  playTone(523, 0.14, 'triangle', 0.14);
-  setTimeout(() => playTone(659, 0.14, 'triangle', 0.14), 120);
-  setTimeout(() => playTone(784, 0.25, 'triangle', 0.14), 240);
+  AudioEngine.stopAll();
+  AudioEngine.playVictoryFanfare();
 
   const statusEl = document.getElementById('finSubmitStatus');
   statusEl.className = 'text-xs font-bold px-3.5 py-2.5 rounded-xl bg-sky-950/70 border border-sky-700 text-sky-200';
@@ -2887,6 +3551,7 @@ async function finishJourney() {
 function pauseGame(state) {
   if (game.mode !== 'playing') return;
   game.paused = state;
+  AudioEngine.setDucked(state);
   if (state) {
     document.getElementById('pauseCamLabel').textContent = appState.cameraMode === 'third' ? 'Dari belakang' : 'First person';
     openModal('pauseModal');
@@ -2904,7 +3569,9 @@ function quitToHome() {
   game.mode = 'garage';
   document.getElementById('gameHud').classList.add('hidden');
   document.getElementById('homeScreen').classList.remove('hidden');
+  resizeGarageCanvas();
   buildGarageShowroom();
+  if (appState.audioEnabled) AudioEngine.startTrack('lobby');
 }
 
 // ============================================================================
@@ -3457,9 +4124,7 @@ function selectCity(key) {
 }
 
 function cycleMotor(delta) {
-  appState.selectedMotorIdx = (appState.selectedMotorIdx + delta + MOTORS.length) % MOTORS.length;
-  renderMotorInfo();
-  buildGarageShowroom();
+  selectMotorIndex(appState.selectedMotorIdx + delta);
 }
 
 function renderMotorInfo() {
@@ -3519,6 +4184,7 @@ window.addEventListener('keydown', e => {
     if (e.code === 'Space') { e.preventDefault(); triggerHorn(); }
     if (e.code === 'KeyE') { e.preventDefault(); openNearbyBaliho(); }
     if (e.code === 'KeyC') { toggleInGameCamera(); }
+    if (e.code === 'KeyM') { toggleAudio(); }
     if (e.code === 'Escape') { pauseGame(true); }
   }
 });
@@ -3584,6 +4250,25 @@ window.addEventListener('DOMContentLoaded', () => {
   renderMotorInfo();
   setupJoystick();
   initThree();
+
+  // Auto-start Energetic Lobby Anthem (compliant with browser autoplay policy)
+  const firstGestureUnlock = () => {
+    if (appState.audioEnabled && game.mode === 'garage') {
+      const ctx = AudioEngine.init();
+      if (ctx) {
+        ctx.resume().then(() => {
+          if (game.mode === 'garage' && appState.audioEnabled) {
+            AudioEngine.startTrack('lobby');
+          }
+        }).catch(() => {});
+      }
+    }
+    window.removeEventListener('pointerdown', firstGestureUnlock);
+    window.removeEventListener('keydown', firstGestureUnlock);
+  };
+  window.addEventListener('pointerdown', firstGestureUnlock, { passive: true });
+  window.addEventListener('keydown', firstGestureUnlock, { passive: true });
+  AudioEngine.syncAudioUi();
 });
 </script>
 </body>
